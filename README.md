@@ -20,6 +20,8 @@ Uygulama `0.0.0.0:5080` adresini dinler, yani aynı Wi-Fi ağındaki telefonlar 
 
 ### İnternette yayınlamak
 
+[![Render'a yükle](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/OrkunTarlaci/sofra-restoran)
+
 Depoda bir `Dockerfile` ve Render için `render.yaml` var. Render'da (ücretsiz plan) **New > Blueprint** seçilip bu GitHub deposu bağlanınca site kendiliğinden derlenir ve `https://<servis-adı>.onrender.com` adresinde açılır. Her yeni commit'te site yeniden kurulur.
 
 - QR kodlar sitenin kendi adresine (https) yönlenir; barındırma servisinin vekil başlıkları okunur. Farklı bir alan adı kullanılacaksa `QrAdresi` ayarı (ya da `QrAdresi` ortam değişkeni) o adrese ayarlanır.
