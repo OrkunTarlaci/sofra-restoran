@@ -1,0 +1,15 @@
+@model Urun
+@{
+    ViewData["Title"] = "Ürünü sil";
+}
+<div class="kart form-kutu">
+    <form class="kart-ic p-4" asp-action="Delete" asp-route-id="@Model.Id" method="post">
+        <h1>@Model.Ad silinsin mi?</h1>
+        <p class="soluk">@Model.Kategori?.Ad · @Bicim.Para(Model.Fiyat)</p>
+        <p>Ürün menüden tamamen kalkar. Eski fişlerde adı ve fiyatı görünmeye devam eder. Sadece geçici olarak bittiyse "Tükendi" demeniz yeterli.</p>
+        <div class="form-alt">
+            <button class="dugme dugme-tehlike" type="submit">Evet, sil</button>
+            <a class="dugme dugme-ikincil" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</div>

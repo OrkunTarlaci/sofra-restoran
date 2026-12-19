@@ -1,0 +1,33 @@
+@model Masa
+@{
+    ViewData["Title"] = "Yeni masa";
+}
+<div class="kart form-kutu">
+    <form class="kart-ic p-4" asp-action="Create"  method="post">
+        <h1 class="mb-4">Yeni masa</h1>
+        <div asp-validation-summary="ModelOnly"></div>
+        <div class="row g-3 mb-3">
+            <div class="col-6">
+                <label asp-for="No" class="form-label"></label>
+                <input asp-for="No" class="form-control rakam" type="number" min="1" max="999" />
+                <span asp-validation-for="No"></span>
+            </div>
+            <div class="col-6">
+                <label asp-for="Kapasite" class="form-label"></label>
+                <input asp-for="Kapasite" class="form-control rakam" type="number" min="1" max="30" />
+                <span asp-validation-for="Kapasite"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Bolge" class="form-label"></label>
+            <input asp-for="Bolge" class="form-control" list="bolgeler" />
+            <datalist id="bolgeler"><option value="Salon"></option><option value="Bahçe"></option><option value="Teras"></option></datalist>
+            <span asp-validation-for="Bolge"></span>
+        </div>
+        <div class="form-alt">
+            <button class="dugme" type="submit">Masayı ekle</button>
+            <a class="dugme dugme-ikincil" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,75 @@
+@model Odeme
+@{
+    Layout = null;
+    var adisyon = Model.Adisyon!;
+    var yazdir = ViewData["Yazdir"] as bool? == true;
+    // Bu ödemeden sonra hesapta kalan: bu ödeme ve öncekiler düşülür.
+    var oncekiler = adisyon.Odemeler.Where(o => o.Zaman <= Model.Zaman && o.Id <= Model.Id).Sum(o => o.Tutar);
+    var kalan = Math.Max(0, adisyon.Toplam - oncekiler);
+    var kdv = Math.Round(Model.Tutar * 10m / 110m, 2);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ara fiş #@Model.Id · Sofra</title>
+    <link rel="stylesheet" href="~/css/fis.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="fis">
+        <h1>Sofra</h1>
+        <div class="orta">Lokanta</div>
+        <div class="baslik">ARA FİŞ</div>
+        <div class="cizgi"></div>
+        <table>
+            <tr><td>Fiş no</td><td class="s">A-@adisyon.Id.ToString("D6")/@Model.Id</td></tr>
+            <tr><td>Tarih</td><td class="s">@Model.Zaman.ToString("dd.MM.yyyy HH:mm")</td></tr>
+            <tr><td>Masa</td><td class="s">@adisyon.Masa!.No (@adisyon.Masa.Bolge)</td></tr>
+            @if (Model.Personel != null) { <tr><td>Garson</td><td class="s">@Model.Personel</td></tr> }
+            <tr><td>Bölüşüm</td><td class="s">@Model.Aciklama</td></tr>
+        </table>
+        <div class="cizgi"></div>
+        @if (Model.Kalemler.Any())
+        {
+            <table>
+                @foreach (var k in Model.Kalemler)
+                {
+                    <tr><td>@k.Adet x @k.UrunAdi</td><td class="s">@Bicim.Para(k.Tutar)</td></tr>
+                }
+            </table>
+        }
+        else
+        {
+            <div>Hesap toplamı @Bicim.Para(adisyon.Toplam) üzerinden pay.</div>
+        }
+        <div class="cizgi"></div>
+        <table>
+            <tr><td>KDV (%10, dahil)</td><td class="s">@Bicim.Para(kdv)</td></tr>
+            <tr class="buyuk"><td>ÖDENEN</td><td class="s">@Bicim.Para(Model.Tutar)</td></tr>
+            <tr><td>Ödeme</td><td class="s">@(Model.Yontem == OdemeYontemi.Kart ? "Kredi/banka kartı" : "Nakit")</td></tr>
+            @if (Model.Yontem == OdemeYontemi.Nakit && Model.Alinan.HasValue)
+            {
+                <tr><td>Alınan</td><td class="s">@Bicim.Para(Model.Alinan.Value)</td></tr>
+                <tr><td>Para üstü</td><td class="s">@Bicim.Para(Model.Alinan.Value - Model.Tutar)</td></tr>
+            }
+        </table>
+        <div class="cizgi"></div>
+        <table>
+            <tr><td>Masanın hesabı</td><td class="s">@Bicim.Para(adisyon.Toplam)</td></tr>
+            <tr><td>Masada kalan</td><td class="s">@Bicim.Para(kalan)</td></tr>
+        </table>
+        <div class="cizgi"></div>
+        <div class="orta">Afiyet olsun, yine bekleriz.</div>
+        <div class="orta" style="font-size:10.5px;margin-top:6px;color:#555">Bilgi fişidir, mali değeri yoktur.</div>
+    </div>
+    <div class="islem">
+        <a href="/Salon/Odeme/@adisyon.Id">Ödemeye dön</a>
+        <button type="button" onclick="window.print()">Yazdır</button>
+    </div>
+    @if (yazdir)
+    {
+        <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
+    }
+</body>
+</html>

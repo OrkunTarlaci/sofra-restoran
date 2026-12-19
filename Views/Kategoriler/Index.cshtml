@@ -1,0 +1,32 @@
+@model List<Kategori>
+@{
+    ViewData["Title"] = "Kategoriler";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Kategoriler</h1>
+        <p>Müşteri menüsünde kategoriler buradaki sıraya göre dizilir.</p>
+    </div>
+    <a class="dugme" asp-action="Create">Yeni kategori</a>
+</div>
+<div class="kart tablo-kap">
+    <table class="tablo">
+        <thead><tr><th>Sıra</th><th>Kategori</th><th>Ürün sayısı</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var k in Model)
+            {
+                <tr>
+                    <td class="rakam soluk">@k.Sira</td>
+                    <td><strong>@k.Ad</strong></td>
+                    <td class="rakam">@k.Urunler.Count (@k.Urunler.Count(u => u.Aktif) menüde)</td>
+                    <td>
+                        <div class="islemler">
+                            <a class="dugme dugme-ikincil dugme-kucuk" asp-action="Edit" asp-route-id="@k.Id">Düzenle</a>
+                            <a class="dugme dugme-tehlike dugme-kucuk" asp-action="Delete" asp-route-id="@k.Id">Sil</a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

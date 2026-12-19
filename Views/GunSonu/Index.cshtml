@@ -1,0 +1,106 @@
+@model GunRaporu
+@{
+    ViewData["Title"] = "Gün sonu";
+    var gecmis = (List<GunSonu>)ViewBag.Gecmis;
+    var siradaki = (int)ViewBag.SiradakiNo;
+    var acikVar = Model.AcikHesaplar.Any();
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Gün sonu</h1>
+        <p>Açık dönem @Bicim.Tarih(Model.Baslangic) itibarıyla başladı.@(gecmis.Any() ? $" Son gün sonu: Z-{gecmis[0].Id:D4}." : "")</p>
+    </div>
+    <a class="dugme dugme-ikincil" asp-action="XRaporu" target="_blank">X raporu (ara rapor)</a>
+</div>
+
+<div class="ozet">
+    <div><span>Kapanan hesap</span><strong>@Model.HesapSayisi</strong></div>
+    <div><span>Nakit</span><strong>@Bicim.Para(Model.NakitToplam)</strong></div>
+    <div><span>Kart</span><strong>@Bicim.Para(Model.KartToplam)</strong></div>
+    <div><span>Kasa toplamı</span><strong>@Bicim.Para(Model.Toplam)</strong></div>
+    <div><span>İptal edilen</span><strong>@Model.IptalSayisi sipariş</strong></div>
+</div>
+
+<div class="gun-sonu-izgara">
+    <section class="kart kart-ic gun-sonu-kapat">
+        <h2>Günü kapat</h2>
+        @if (acikVar)
+        {
+            <div class="gun-sonu-uyari" role="alert">
+                <strong>Açık hesap varken gün kapanmaz.</strong>
+                <p>Önce bu masaların hesabını alın ya da masayı boşaltın:</p>
+                <ul>
+                    @foreach (var (masaId, no, toplam) in Model.AcikHesaplar)
+                    {
+                        <li><a asp-controller="Salon" asp-action="Masa" asp-route-id="@masaId">Masa @no</a> <span class="soluk">· @Bicim.Para(toplam)</span></li>
+                    }
+                </ul>
+            </div>
+            <button class="dugme dugme-tam" type="button" disabled>Gün sonunu al (Z-@siradaki.ToString("D4"))</button>
+        }
+        else
+        {
+            <p class="soluk">Z raporu dönemin bütün satışlarını kaydeder ve yazdırılır. Ardından kasa sıfırdan başlar; kapanan gün değiştirilemez.</p>
+            <form asp-action="Al" method="post"
+                  data-onay="Gün sonu alınsın mı? Z-@siradaki.ToString("D4") kaydedilecek, kasa @Bicim.Para(Model.Toplam) ile kapanacak. Bu işlem geri alınamaz.">
+                <button class="dugme dugme-tam" type="submit">Gün sonunu al ve Z raporunu yazdır</button>
+            </form>
+            @if (Model.OdemeSayisi == 0)
+            {
+                <p class="soluk mt-2 mb-0" style="font-size:.86rem">Bu dönemde henüz satış yok; Z raporu sıfır tutarla çıkar.</p>
+            }
+        }
+    </section>
+
+    <section class="kart kart-ic">
+        <h2>Bu dönemde satılanlar</h2>
+        @if (!Model.UrunSatislari.Any())
+        {
+            <p class="soluk mb-0">Kapanan hesap yok.</p>
+        }
+        else
+        {
+            <table class="tablo tablo-sik">
+                <tbody>
+                    @foreach (var u in Model.UrunSatislari.Take(8))
+                    {
+                        <tr><td>@u.Ad</td><td class="rakam sag">@u.Adet adet</td><td class="rakam sag">@Bicim.Para(u.Tutar)</td></tr>
+                    }
+                </tbody>
+            </table>
+            @if (Model.UrunSatislari.Count > 8)
+            {
+                <p class="soluk mb-0 mt-2" style="font-size:.86rem">Bütün liste X raporunda.</p>
+            }
+        }
+    </section>
+</div>
+
+<h2 class="mt-4 mb-2">Önceki gün sonları</h2>
+@if (!gecmis.Any())
+{
+    <div class="kart bos-durum"><p class="mb-0">Henüz gün sonu alınmadı.</p></div>
+}
+else
+{
+    <div class="kart tablo-kap">
+        <table class="tablo">
+            <thead><tr><th>Z no</th><th>Dönem</th><th>Alan</th><th class="sag">Hesap</th><th class="sag">Nakit</th><th class="sag">Kart</th><th class="sag">Toplam</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var z in gecmis)
+                {
+                    <tr>
+                        <td class="rakam">Z-@z.Id.ToString("D4")</td>
+                        <td class="rakam">@z.Baslangic.ToString("dd.MM HH:mm") – @z.Bitis.ToString("dd.MM HH:mm")</td>
+                        <td>@(z.Personel ?? "—")</td>
+                        <td class="rakam sag">@z.HesapSayisi</td>
+                        <td class="rakam sag">@Bicim.Para(z.NakitToplam)</td>
+                        <td class="rakam sag">@Bicim.Para(z.KartToplam)</td>
+                        <td class="rakam sag"><strong>@Bicim.Para(z.Toplam)</strong></td>
+                        <td class="sag"><a asp-action="Z" asp-route-id="@z.Id" target="_blank">Raporu aç</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

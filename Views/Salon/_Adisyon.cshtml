@@ -1,0 +1,94 @@
+@model AdisyonDetayViewModel
+@{
+    var masa = Model.Masa;
+    var adisyon = Model.Adisyon;
+}
+@if (masa.CagriTuru != null)
+{
+    <div class="cagri-bant">
+        <span>@(masa.CagriTuru == "Hesap" ? "Müşteri hesabı istedi" : "Müşteri garson çağırdı") · @Bicim.Gecen(masa.CagriZamani!.Value)</span>
+        <form asp-action="CagriKapat" asp-route-id="@masa.Id" asp-route-masayaGit="true" method="post" data-hizli>
+            <button class="dugme dugme-ikincil dugme-kucuk" type="submit">Tamam</button>
+        </form>
+    </div>
+}
+
+<div class="kart">
+    @if (adisyon == null || !adisyon.Siparisler.Any(s => s.Durum != SiparisDurumu.Iptal))
+    {
+        <div class="bos-durum">
+            @if (masa.OturmaZamani != null)
+            {
+                <h2>Misafir oturdu</h2>
+                <p>@Bicim.Saat(masa.OturmaZamani.Value) itibarıyla masada, henüz sipariş yok. Müşteri telefonundan sipariş verince burada görünür.</p>
+                <form asp-action="MasayiBosalt" asp-route-id="@masa.Id" method="post" data-onay="Masa @masa.No boşaltılsın mı?">
+                    <button class="dugme dugme-ikincil" type="submit">Misafir kalktı, masayı boşalt</button>
+                </form>
+            }
+            else
+            {
+                <h2>Masa boş</h2>
+                <p class="mb-0">Müşteri QR kodla sipariş verdiğinde ya da yandan ürün eklediğinizde adisyon açılır.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="siparis-blok d-flex justify-content-between soluk" style="font-size:.88rem">
+            <span>Adisyon #@adisyon.Id</span>
+            <span>Açılış @Bicim.Saat(adisyon.AcilisZamani) · @Bicim.Gecen(adisyon.AcilisZamani)</span>
+        </div>
+        @foreach (var s in adisyon.Siparisler.OrderBy(s => s.Zaman))
+        {
+            var silinebilir = s.Durum != SiparisDurumu.Iptal;
+            <div class="siparis-blok @(s.Durum == SiparisDurumu.Iptal ? "iptal" : "")">
+                <div class="siparis-ust">
+                    <div>
+                        <strong>@Bicim.Saat(s.Zaman)</strong>
+                        <small>· @(s.Kaynak == SiparisKaynagi.Qr ? "QR menüden" : "Garson girdi")@(s.HazirlayanSef != null ? " · " + s.HazirlayanSef : "")</small>
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <span class="etiket @Bicim.Sinif(s.Durum)">@Bicim.Etiket(s.Durum)</span>
+                        @if (s.Durum == SiparisDurumu.Hazir)
+                        {
+                            <form asp-action="ServisEt" asp-route-id="@s.Id" asp-route-masaId="@masa.Id" method="post" data-hizli>
+                                <button class="dugme dugme-yesil dugme-kucuk" type="submit">Götürdüm</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+                @foreach (var k in s.Kalemler)
+                {
+                    <div class="kalem">
+                        <span class="rakam soluk">@(k.Adet)×</span>
+                        <span class="ad">
+                            @k.UrunAdi
+                            @if (k.Secenekler != null) { <small class="kalem-detay">@k.Secenekler</small> }
+                            @if (k.Not != null) { <small class="kalem-not">Not: @k.Not</small> }
+                            @if (k.KampanyaAdi != null) { <small class="kalem-kampanya">@k.KampanyaAdi · @Bicim.Para(k.Indirim) indirim</small> }
+                            @if (k.OdenenAdet > 0) { <small class="kalem-odendi">@(k.OdenenAdet == k.Adet ? "Ödendi" : $"{k.OdenenAdet} / {k.Adet} ödendi")</small> }
+                        </span>
+                        <span class="tutar">@Bicim.Para(k.BirimFiyat * k.Adet)</span>
+                        @if (silinebilir && k.OdenenAdet == 0)
+                        {
+                            <form asp-action="KalemSil" asp-route-id="@k.Id" method="post" data-hizli data-onay="@k.UrunAdi adisyondan çıkarılsın mı?">
+                                <button type="submit" title="Adisyondan çıkar" aria-label="@k.UrunAdi adisyondan çıkar">✕</button>
+                            </form>
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(s.Not))
+                {
+                    <p class="soluk mb-0 mt-1" style="font-size:.86rem">Not: @s.Not</p>
+                }
+            </div>
+        }
+        <div class="adisyon-alt">
+            <div>
+                <div class="soluk" style="font-size:.85rem">Toplam</div>
+                <div class="toplam">@Bicim.Para(adisyon.Toplam)</div>
+            </div>
+            <a class="dugme dugme-buyuk" asp-action="Odeme" asp-route-id="@adisyon.Id">Ödeme al ve fiş çıkar</a>
+        </div>
+    }
+</div>

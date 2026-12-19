@@ -1,0 +1,24 @@
+@* Menünün sağ tarafı: giriş yapılmışsa kullanıcı menüsü, yapılmamışsa boş (girişler ana sayfadaki kutulardan) *@
+<ul class="navbar-nav ust-menu ust-sag">
+    @if (GirisYoneticisi.IsSignedIn(User))
+    {
+        var kullanici = await KullaniciYoneticisi.GetUserAsync(User);
+        var rol = User.IsInRole(Roller.Sef) ? "Şef" : User.IsInRole(Roller.Garson) ? "Garson" : "Müşteri";
+        <li class="nav-item dropdown">
+            <a class="dropdown-toggle kullanici" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="avatar">@(kullanici?.AdSoyad.Replace("Şef ", "").FirstOrDefault())</span>
+                <span>@(kullanici?.AdSoyad ?? User.Identity?.Name)</span>
+                <small class="rol">@rol</small>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" asp-controller="Hesap" asp-action="SifreDegistir">Şifre değiştir</a></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                    <form asp-controller="Hesap" asp-action="Cikis" method="post">
+                        <button type="submit" class="dropdown-item text-danger">Çıkış yap</button>
+                    </form>
+                </li>
+            </ul>
+        </li>
+    }
+</ul>

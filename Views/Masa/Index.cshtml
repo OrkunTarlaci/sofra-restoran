@@ -1,0 +1,210 @@
+@model MasaMenuViewModel
+@{
+    ViewData["Title"] = $"Masa {Model.Masa.No}";
+    ViewData["Sade"] = true;
+    ViewData["Grup"] = "masa-" + Model.Masa.Kod;
+    var girisli = GirisYoneticisi.IsSignedIn(User);
+    var fiyatlar = Model.Fiyatlar;
+    var paketler = fiyatlar.Paketler.Where(p => p.PaketFiyati.HasValue && p.Urunler.Any()).ToList();
+    var indirimler = fiyatlar.Hepsi.Where(k => k.Tur == KampanyaTuru.UrunIndirimi && k.Urunler.Any()).ToList();
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // Sepet hesabı için tarayıcıya giden menü bilgisi. Asıl fiyat yine sunucuda hesaplanır.
+    var menuVerisi = new
+    {
+        urunler = Model.Kategoriler.SelectMany(k => k.Urunler).ToDictionary(u => u.Id.ToString(), u => new
+        {
+            ad = u.Ad,
+            aciklama = u.Aciklama,
+            fiyat = fiyatlar.Fiyat(u),
+            liste = u.Fiyat,
+            secenekler = u.Secenekler.OrderBy(x => x.Sira).Select(x => new { id = x.Id, grup = x.Grup, ad = x.Ad, ek = x.EkFiyat })
+        }),
+        paketler = paketler.Where(p => p.SaatUygun(fiyatlar.An)).ToDictionary(p => p.Id.ToString(), p => new
+        {
+            ad = p.Ad,
+            fiyat = p.PaketFiyati!.Value,
+            icerik = FiyatTablosu.PaketIcerigi(p)
+        })
+    };
+}
+@section UstSag {
+    @if (girisli)
+    {
+        <a class="dugme dugme-sade dugme-kucuk" asp-controller="Hesap" asp-action="Siparislerim">Siparişlerim</a>
+    }
+    else
+    {
+        <div class="d-flex gap-1">
+            <a class="dugme dugme-sade dugme-kucuk" asp-controller="Hesap" asp-action="Giris" asp-route-returnUrl="/m/@Model.Masa.Kod">Giriş</a>
+            <a class="dugme dugme-ikincil dugme-kucuk" asp-controller="Hesap" asp-action="Kayit" asp-route-returnUrl="/m/@Model.Masa.Kod">Hesap aç</a>
+        </div>
+    }
+}
+
+@Html.AntiForgeryToken()
+
+<div class="masa-basi">
+    <div>
+        <h1>Menü</h1>
+        <p>Seçtikleriniz sepete eklenir. Onayladığınızda mutfağa gider.</p>
+    </div>
+    <span class="masa-etiket">Masa @Model.Masa.No</span>
+</div>
+
+<div class="cagri-dugmeleri">
+    <button class="dugme dugme-ikincil" type="button" data-cagri="Garson">Garson çağır</button>
+    <button class="dugme dugme-ikincil" type="button" data-cagri="Hesap">Hesabı iste</button>
+</div>
+
+<section class="takip" data-canli="/Masa/Durum?kod=@Model.Masa.Kod">
+
+</section>
+
+<nav class="kategori-seridi" aria-label="Kategoriler">
+    @if (paketler.Any() || indirimler.Any())
+    {
+        <a href="#kampanyalar">Kampanyalar</a>
+    }
+    @foreach (var k in Model.Kategoriler)
+    {
+        <a href="#k@(k.Id)">@k.Ad</a>
+    }
+</nav>
+
+@if (paketler.Any() || indirimler.Any())
+{
+    <section class="menu-bolum" id="kampanyalar">
+        <h2>Kampanyalar</h2>
+        <div class="kampanya-listesi">
+            @foreach (var p in paketler)
+            {
+                var gecerli = p.SaatUygun(fiyatlar.An);
+                var liste = FiyatTablosu.PaketListeFiyati(p);
+                <div class="kampanya @(gecerli ? "" : "kapali")" @(gecerli ? Html.Raw($"data-paket=\"{p.Id}\"") : null)>
+                    <div class="kampanya-ust">
+                        <span class="kampanya-tur">Menü paketi</span>
+                        <span class="kampanya-saat">@p.SaatMetni</span>
+                    </div>
+                    <div class="urun-ad">@p.Ad</div>
+                    <div class="urun-aciklama">@FiyatTablosu.PaketIcerigi(p)</div>
+                    <div class="urun-alt">
+                        <span>
+                            <span class="urun-fiyat">@Bicim.Para(p.PaketFiyati!.Value)</span>
+                            @if (liste > p.PaketFiyati) { <del class="eski-fiyat">@Bicim.Para(liste)</del> }
+                        </span>
+                        @if (gecerli)
+                        {
+                            <span class="urun-kontrol"></span>
+                        }
+                        else
+                        {
+                            <span class="kampanya-bekle">@(p.BaslangicSaati > TimeOnly.FromDateTime(fiyatlar.An) ? $"Başlangıç {p.BaslangicSaati:HH\\:mm}" : "Bugünlük bitti")</span>
+                        }
+                    </div>
+                </div>
+            }
+            @foreach (var k in indirimler)
+            {
+                var gecerli = k.SaatUygun(fiyatlar.An);
+                <div class="kampanya kampanya-indirim @(gecerli ? "" : "kapali")">
+                    <div class="kampanya-ust">
+                        <span class="kampanya-tur">%@k.IndirimYuzde indirim</span>
+                        <span class="kampanya-saat">@k.SaatMetni</span>
+                    </div>
+                    <div class="urun-ad">@k.Ad</div>
+                    <div class="urun-aciklama">@string.Join(", ", k.Urunler.Select(u => u.Urun?.Ad))</div>
+                    <div class="kampanya-not">@(gecerli ? "Şu an geçerli, fiyatlar menüde indirimli." : "Saati gelince fiyatlar kendiliğinden düşer.")</div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@foreach (var k in Model.Kategoriler)
+{
+    <section class="menu-bolum" id="k@(k.Id)">
+        <h2>@k.Ad</h2>
+        <div class="urun-listesi">
+            @foreach (var u in k.Urunler)
+            {
+                var indirim = fiyatlar.Indirim(u.Id);
+                <div class="urun" data-urun="@u.Id">
+                    @if (!string.IsNullOrEmpty(u.GorselYolu))
+                    {
+                        <img class="urun-foto" src="@u.GorselYolu" alt="@u.Ad" loading="lazy" width="112" height="84" />
+                    }
+                    else
+                    {
+                        <div class="urun-foto urun-foto-bos" aria-hidden="true">@u.Ad[0]</div>
+                    }
+                    <div class="urun-bilgi">
+                        <div class="urun-ad">@u.Ad @if (indirim != null) { <span class="indirim-rozet">%@indirim.IndirimYuzde</span> }</div>
+                        @if (!string.IsNullOrEmpty(u.Aciklama))
+                        {
+                            <div class="urun-aciklama">@u.Aciklama</div>
+                        }
+                        <div class="urun-alt">
+                            <span>
+                                <span class="urun-fiyat">@Bicim.Para(fiyatlar.Fiyat(u))</span>
+                                @if (indirim != null) { <del class="eski-fiyat">@Bicim.Para(u.Fiyat)</del> }
+                                @if (u.Secenekler.Any()) { <span class="secenekli">Seçenekli</span> }
+                            </span>
+                            <span class="urun-kontrol"></span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<div class="sepet-bar" id="sepetBar">
+    <button type="button" id="sepetAc">
+        <span><span class="sayi" id="sepetSayi">0</span>Sepeti gör</span>
+        <span class="rakam" id="sepetTutar">0,00 ₺</span>
+    </button>
+</div>
+
+<dialog class="sayfa-alti" id="sepetPenceresi" aria-labelledby="sepetBaslik">
+    <div class="sayfa-alti-ic">
+        <div class="sayfa-alti-bas">
+            <h2 id="sepetBaslik">Sepetiniz</h2>
+            <button class="kapat" type="button" data-kapat aria-label="Kapat">✕</button>
+        </div>
+        <div id="sepetListe"></div>
+        <label for="siparisNotu" class="form-label mt-3">Bütün siparişe not <span class="soluk fw-normal">(isteğe bağlı)</span></label>
+        <textarea id="siparisNotu" class="form-control" rows="2" maxlength="200" placeholder="Örn. çorbalar önce gelsin"></textarea>
+        <div class="sepet-toplam"><span>Toplam</span><span class="rakam" id="sepetToplam"></span></div>
+        <button type="button" class="dugme dugme-tam dugme-buyuk" id="siparisVer">Siparişi onayla</button>
+        <p class="soluk text-center mt-2 mb-0" style="font-size:.84rem">Ödemeyi yemekten sonra masada yaparsınız.</p>
+    </div>
+</dialog>
+
+<dialog class="sayfa-alti" id="secenekPenceresi" aria-labelledby="secenekBaslik">
+    <form class="sayfa-alti-ic" method="dialog" id="secenekFormu">
+        <div class="sayfa-alti-bas">
+            <h2 id="secenekBaslik"></h2>
+            <button class="kapat" type="button" data-kapat aria-label="Kapat">✕</button>
+        </div>
+        <p class="soluk mb-2" id="secenekAciklama"></p>
+        <div id="secenekGruplari"></div>
+        <label for="kalemNotu" class="form-label mt-2">Mutfağa not <span class="soluk fw-normal">(isteğe bağlı)</span></label>
+        <input id="kalemNotu" class="form-control form-control-lg" maxlength="120" placeholder="Örn. soğansız, az tuzlu" autocomplete="off" />
+        <div class="secenek-alt">
+            <div class="adet-kontrol">
+                <button type="button" data-secenek-adet="-1" aria-label="Bir azalt">−</button>
+                <span id="secenekAdet">1</span>
+                <button type="button" data-secenek-adet="1" aria-label="Bir artır">+</button>
+            </div>
+            <button type="submit" class="dugme dugme-buyuk flex-grow-1" id="secenekEkle">Sepete ekle</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script>
+        window.MASA = { kod: '@Model.Masa.Kod', no: @Model.Masa.No };
+        window.MENU = @Json.Serialize(menuVerisi);
+    </script>
+    <script src="~/js/masa.js" asp-append-version="true"></script>
+}

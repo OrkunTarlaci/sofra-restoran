@@ -1,0 +1,67 @@
+@model List<Kampanya>
+@{
+    ViewData["Title"] = "Kampanyalar";
+    var simdi = DateTime.Now;
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Kampanyalar</h1>
+        <p>Ürün indirimleri ve menü paketleri. Saat aralığı verilen kampanya yalnızca o saatlerde geçerlidir; müşteri menüsünde fiyatlar kendiliğinden değişir.</p>
+    </div>
+    <a class="dugme" asp-action="Create">Yeni kampanya</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="kart bos-durum"><h2>Henüz kampanya yok</h2><p class="mb-0">İndirim ya da menü paketi tanımlamak için "Yeni kampanya"ya basın.</p></div>
+}
+else
+{
+    <div class="kart tablo-kap">
+        <table class="tablo">
+            <thead><tr><th>Kampanya</th><th>Türü</th><th>Ürünler</th><th>Saat</th><th>Durum</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var k in Model)
+                {
+                    var gecerli = k.GecerliMi(simdi);
+                    <tr class="@(k.Aktif ? "" : "pasif-satir")">
+                        <td>
+                            <strong>@k.Ad</strong>
+                            @if (k.Aciklama != null) { <div class="soluk" style="font-size:.88rem">@k.Aciklama</div> }
+                        </td>
+                        <td>
+                            @if (k.Tur == KampanyaTuru.MenuPaketi)
+                            {
+                                <span>Menü paketi</span>
+                                <div class="rakam fw-semibold">@Bicim.Para(k.PaketFiyati ?? 0) <del class="soluk fw-normal">@Bicim.Para(FiyatTablosu.PaketListeFiyati(k))</del></div>
+                            }
+                            else
+                            {
+                                <span>Ürün indirimi</span>
+                                <div class="rakam fw-semibold">%@k.IndirimYuzde</div>
+                            }
+                        </td>
+                        <td style="max-width:22rem">@(k.Tur == KampanyaTuru.MenuPaketi ? FiyatTablosu.PaketIcerigi(k) : string.Join(", ", k.Urunler.Select(u => u.Urun?.Ad)))</td>
+                        <td class="rakam">@k.SaatMetni</td>
+                        <td>
+                            @if (!k.Aktif) { <span class="etiket servisedildi">Yayında değil</span> }
+                            else if (gecerli) { <span class="etiket hazir">Şu an geçerli</span> }
+                            else { <span class="etiket hazirlaniyor">Saati dışında</span> }
+                        </td>
+                        <td>
+                            <div class="islemler">
+                                <form asp-action="AktiflikDegistir" asp-route-id="@k.Id" method="post">
+                                    <button class="dugme dugme-ikincil dugme-kucuk" type="submit">@(k.Aktif ? "Yayından kaldır" : "Yayına al")</button>
+                                </form>
+                                <a class="dugme dugme-ikincil dugme-kucuk" asp-action="Edit" asp-route-id="@k.Id">Düzenle</a>
+                                <form asp-action="Sil" asp-route-id="@k.Id" method="post" data-onay="@k.Ad kampanyası silinsin mi? Verilmiş siparişler etkilenmez.">
+                                    <button class="dugme dugme-tehlike dugme-kucuk" type="submit">Sil</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

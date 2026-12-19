@@ -1,0 +1,102 @@
+@model Adisyon
+@{
+    Layout = null;
+    var kalemler = Model.Siparisler.Where(s => s.Durum != SiparisDurumu.Iptal).SelectMany(s => s.Kalemler).ToList();
+    // Aynı ürün, aynı seçenek ve aynı fiyatla birden çok kez sipariş edildiyse fişte tek satır olur.
+    var satirlar = kalemler
+        .GroupBy(k => new { k.UrunAdi, k.Secenekler, k.BirimFiyat, k.KampanyaAdi })
+        .Select(g => new { g.Key.UrunAdi, g.Key.Secenekler, g.Key.BirimFiyat, g.Key.KampanyaAdi, Adet = g.Sum(k => k.Adet) })
+        .ToList();
+    var toplam = Model.OdenenToplam ?? Model.Toplam;
+    var kdv = Math.Round(toplam * 10m / 110m, 2); // yiyecek-içecek %10 KDV dahil
+    var yazdir = ViewData["Yazdir"] as bool? == true;
+    var odemeler = Model.Odemeler.OrderBy(o => o.Zaman).ToList();
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fiş #@Model.Id · Sofra</title>
+    <link rel="stylesheet" href="~/css/fis.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="fis">
+        <h1>Sofra</h1>
+        <div class="orta">Lokanta</div>
+        <div class="cizgi"></div>
+        <table>
+            <tr><td>Fiş no</td><td class="s">A-@Model.Id.ToString("D6")</td></tr>
+            <tr><td>Tarih</td><td class="s">@((Model.KapanisZamani ?? DateTime.Now).ToString("dd.MM.yyyy HH:mm"))</td></tr>
+            <tr><td>Masa</td><td class="s">@Model.Masa!.No (@Model.Masa.Bolge)</td></tr>
+            @if (Model.KapatanPersonel != null) { <tr><td>Garson</td><td class="s">@Model.KapatanPersonel</td></tr> }
+        </table>
+        <div class="cizgi"></div>
+        <table>
+            @foreach (var s in satirlar)
+            {
+                <tr>
+                    <td>
+                        @s.Adet x @s.UrunAdi
+                        @if (s.Secenekler != null) { <small>@s.Secenekler</small> }
+                        @if (s.Adet > 1) { <small>birim @Bicim.Para(s.BirimFiyat)</small> }
+                        @if (s.KampanyaAdi != null) { <small>Kampanya: @s.KampanyaAdi</small> }
+                    </td>
+                    <td class="s">@Bicim.Para(s.BirimFiyat * s.Adet)</td>
+                </tr>
+            }
+        </table>
+        <div class="cizgi"></div>
+        <table>
+            @if (Model.Indirim > 0)
+            {
+                <tr><td>Kampanya indirimi</td><td class="s">−@Bicim.Para(Model.Indirim)</td></tr>
+            }
+            <tr><td>KDV (%10, dahil)</td><td class="s">@Bicim.Para(kdv)</td></tr>
+            <tr class="buyuk"><td>TOPLAM</td><td class="s">@Bicim.Para(toplam)</td></tr>
+        </table>
+        <div class="cizgi"></div>
+        <table>
+            @if (odemeler.Any())
+            {
+                @foreach (var o in odemeler)
+                {
+                    <tr>
+                        <td>
+                            @(o.Yontem == OdemeYontemi.Kart ? "Kart" : "Nakit")@(odemeler.Count > 1 ? " · " + o.Aciklama : "")
+                            @if (o.Yontem == OdemeYontemi.Nakit && o.Alinan.HasValue && o.Alinan > o.Tutar)
+                            {
+                                <small>alınan @Bicim.Para(o.Alinan.Value), para üstü @Bicim.Para(o.Alinan.Value - o.Tutar)</small>
+                            }
+                        </td>
+                        <td class="s">@Bicim.Para(o.Tutar)</td>
+                    </tr>
+                }
+                @if (Model.Durum != AdisyonDurumu.Kapandi)
+                {
+                    <tr><td>Kalan</td><td class="s">@Bicim.Para(Model.Kalan)</td></tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="2" class="orta">Ödeme bekleniyor</td></tr>
+            }
+        </table>
+        <div class="cizgi"></div>
+        @if (Model.Indirim > 0)
+        {
+            <div class="orta">Kampanyalarla @Bicim.Para(Model.Indirim) kazandınız.</div>
+        }
+        <div class="orta">Afiyet olsun, yine bekleriz.</div>
+        <div class="orta" style="font-size:10.5px;margin-top:6px;color:#555">Bilgi fişidir, mali değeri yoktur.</div>
+    </div>
+    <div class="islem">
+        <a href="/Salon">Salona dön</a>
+        <button type="button" onclick="window.print()">Yazdır</button>
+    </div>
+    @if (yazdir)
+    {
+        <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
+    }
+</body>
+</html>

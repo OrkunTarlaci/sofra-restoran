@@ -1,0 +1,77 @@
+@model GecmisViewModel
+@{
+    ViewData["Title"] = "Kasa ve geçmiş";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Kasa ve geçmiş</h1>
+        <p>@Model.Gun.ToString("d MMMM yyyy, dddd", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) günü kapanan hesaplar.</p>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <input class="form-control" type="date" name="gun" value="@Model.Gun.ToString("yyyy-MM-dd")" aria-label="Gün seçin" />
+        <button class="dugme dugme-ikincil" type="submit">Göster</button>
+    </form>
+</div>
+
+<div class="ozet">
+    <div><span>Kapanan hesap</span><strong>@Model.Adisyonlar.Count</strong></div>
+    <div><span>Nakit</span><strong>@Bicim.Para(Model.NakitToplam)</strong></div>
+    <div><span>Kart</span><strong>@Bicim.Para(Model.KartToplam)</strong></div>
+    <div><span>Toplam</span><strong>@Bicim.Para(Model.NakitToplam + Model.KartToplam)</strong></div>
+    <div><span>Kampanya indirimi</span><strong>@Bicim.Para(Model.IndirimToplam)</strong></div>
+</div>
+
+@if (!Model.Adisyonlar.Any())
+{
+    <div class="kart bos-durum"><h2>Bu gün kapanan hesap yok</h2><p class="mb-0">Başka bir gün seçebilirsiniz.</p></div>
+}
+else
+{
+    var satanlar = Model.EnCokSatanlar;
+    var enFazla = satanlar.Max(x => x.Adet);
+    <div class="kart mb-3">
+        <div class="kart-ic">
+            <h2 class="mb-3">Günün en çok satanları</h2>
+            <ol class="satan-liste">
+                @foreach (var s in satanlar)
+                {
+                    <li>
+                        <span class="satan-ad">@s.Ad</span>
+                        <span class="satan-cubuk"><span style="width:@((int)Math.Round(100.0 * s.Adet / enFazla))%"></span></span>
+                        <span class="rakam">@s.Adet adet</span>
+                        <span class="rakam soluk">@Bicim.Para(s.Tutar)</span>
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+    <div class="kart tablo-kap">
+        <table class="tablo">
+            <thead><tr><th>Fiş no</th><th>Masa</th><th>Açılış</th><th>Kapanış</th><th>Ödeme</th><th>Garson</th><th class="sag">Tutar</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var a in Model.Adisyonlar)
+                {
+                    <tr>
+                        <td class="rakam">A-@a.Id.ToString("D6")</td>
+                        <td>Masa @a.Masa!.No</td>
+                        <td class="rakam">@Bicim.Saat(a.AcilisZamani)</td>
+                        <td class="rakam">@Bicim.Saat(a.KapanisZamani!.Value)</td>
+                        <td>
+                            @if (a.Odemeler.Count > 1)
+                            {
+                                <span title="@string.Join(", ", a.Odemeler.Select(o => $"{o.Aciklama}: {Bicim.Para(o.Tutar)}"))">Bölünmüş · @a.Odemeler.Count ödeme</span>
+                            }
+                            else
+                            {
+                                @(a.OdemeYontemi == OdemeYontemi.Kart ? "Kart" : "Nakit")
+                            }
+                        </td>
+                        <td>@a.KapatanPersonel</td>
+                        <td class="sag rakam">@Bicim.Para(a.OdenenToplam ?? 0)</td>
+                        <td class="sag"><a class="dugme dugme-ikincil dugme-kucuk" asp-action="Fis" asp-route-id="@a.Id">Fiş</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

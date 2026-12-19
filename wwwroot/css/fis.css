@@ -1,0 +1,17 @@
+/* 80 mm termal yazıcı fişi (son fiş ve bölünmüş hesabın ara fişi) */
+body { margin: 0; background: #eeebe5; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: #111; }
+.fis { width: 80mm; max-width: calc(100% - 2rem); margin: 1.5rem auto; background: #fff; padding: 6mm 5mm; box-sizing: border-box; font-size: 12.5px; line-height: 1.45; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+h1 { font-family: Georgia, serif; font-weight: 400; font-size: 22px; text-align: center; margin: 0; }
+.orta { text-align: center; }
+.baslik { text-align: center; font-weight: 700; letter-spacing: .08em; margin-top: 4px; }
+.cizgi { border-top: 1px dashed #777; margin: 8px 0; }
+table { width: 100%; border-collapse: collapse; }
+td { vertical-align: top; padding: 1px 0; }
+td.s { text-align: right; white-space: nowrap; padding-left: 8px; }
+td small { display: block; color: #444; font-size: 11px; }
+.buyuk td { font-size: 15px; font-weight: 700; padding-top: 4px; }
+.islem { display: flex; gap: 8px; justify-content: center; margin: 0 auto 2rem; font-family: system-ui, sans-serif; }
+.islem a, .islem button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 9px; border: 1px solid #d3cbbd; background: #fff; color: #1f1d1a; text-decoration: none; cursor: pointer; }
+.islem button { background: #9c3b22; border-color: #9c3b22; color: #fff; }
+@media print { body { background: #fff; } .fis { margin: 0; box-shadow: none; width: 80mm; max-width: none; } .islem { display: none; } @page { size: 80mm auto; margin: 0; } }
+.bolum { font-weight: 700; font-size: 11.5px; letter-spacing: .06em; margin-bottom: 2px; }

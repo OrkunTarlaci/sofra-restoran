@@ -1,0 +1,38 @@
+@model List<Siparis>
+@{
+    ViewData["Title"] = "Siparişlerim";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Siparişlerim</h1>
+        <p>Bu hesapla verdiğiniz son 50 sipariş.</p>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="kart bos-durum">
+        <h2>Henüz sipariş yok</h2>
+        <p>Masadaki QR kodu okutup giriş yapmış hâlde sipariş verdiğinizde burada görünür.</p>
+    </div>
+}
+else
+{
+    <div class="kart tablo-kap">
+        <table class="tablo">
+            <thead><tr><th>Tarih</th><th>Masa</th><th>Ürünler</th><th>Durum</th><th class="sag">Tutar</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td class="rakam">@Bicim.Tarih(s.Zaman)</td>
+                        <td>Masa @s.Adisyon!.Masa!.No</td>
+                        <td>@string.Join(", ", s.Kalemler.Select(k => $"{k.Adet}× {k.UrunAdi}" + (k.Secenekler != null ? $" ({k.Secenekler})" : "")))</td>
+                        <td><span class="etiket @Bicim.Sinif(s.Durum)">@Bicim.Etiket(s.Durum)</span></td>
+                        <td class="sag rakam">@Bicim.Para(s.Toplam)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,82 @@
+@model MutfakViewModel
+@{
+    var sutunlar = new[]
+    {
+        (Baslik: "Sırada", Liste: Model.Yeni, Bos: "Bekleyen sipariş yok."),
+        (Baslik: "Hazırlanıyor", Liste: Model.Hazirlaniyor, Bos: "Ocakta sipariş yok."),
+        (Baslik: "Servise hazır", Liste: Model.Hazir, Bos: "Garsonu bekleyen tabak yok.")
+    };
+}
+@Html.AntiForgeryToken()
+<div class="pano">
+    @foreach (var sutun in sutunlar)
+    {
+        <section>
+            <div class="sutun-bas"><h2>@sutun.Baslik</h2><span class="say">@sutun.Liste.Count</span></div>
+            <div class="sutun">
+                @if (!sutun.Liste.Any())
+                {
+                    <div class="sutun-bos">@sutun.Bos</div>
+                }
+                @foreach (var s in sutun.Liste)
+                {
+                    var dk = (DateTime.Now - s.Zaman).TotalMinutes;
+                    <article class="bilet" data-id="@s.Id" data-durum="@s.Durum">
+                        <div class="bilet-bas">
+                            <span class="bilet-masa">Masa @s.Adisyon!.Masa!.No</span>
+                            <span class="bilet-zaman @(s.Durum != SiparisDurumu.Hazir && dk > 20 ? "gec" : "")">
+                                @Bicim.Saat(s.Zaman) · @Bicim.Gecen(s.Zaman)<br />
+                                <small>#@s.Id · @(s.Kaynak == SiparisKaynagi.Qr ? "QR" : "Garson")</small>
+                            </span>
+                        </div>
+                        <ul class="bilet-kalemler">
+                            @foreach (var k in s.Kalemler)
+                            {
+                                <li>
+                                    <b>@(k.Adet)×</b>
+                                    <span>
+                                        @k.UrunAdi
+                                        @if (k.Secenekler != null) { <small class="bilet-secenek">@k.Secenekler</small> }
+                                        @if (k.Not != null) { <small class="bilet-kalem-not">@k.Not</small> }
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                        @if (!string.IsNullOrEmpty(s.Not))
+                        {
+                            <p class="bilet-not">Not: @s.Not</p>
+                        }
+                        <div class="bilet-alt">
+                            @if (s.Durum == SiparisDurumu.Yeni)
+                            {
+                                <form asp-action="Basla" asp-route-id="@s.Id" method="post" data-hizli class="flex-grow-1">
+                                    <button class="dugme dugme-tam" type="submit">Hazırlamaya başla</button>
+                                </form>
+                            }
+                            else if (s.Durum == SiparisDurumu.Hazirlaniyor)
+                            {
+                                <form asp-action="Hazir" asp-route-id="@s.Id" method="post" data-hizli data-mesaj="Garsona haber verildi." class="flex-grow-1">
+                                    <button class="dugme dugme-yesil dugme-tam" type="submit">Hazır</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="soluk flex-grow-1" style="font-size:.88rem">@s.HazirlayanSef hazırladı · @Bicim.Saat(s.HazirZamani ?? s.Zaman)</span>
+                            }
+                            @if (s.Durum == SiparisDurumu.Hazirlaniyor && s.HazirlayanSef != null)
+                            {
+                                <span class="soluk" style="font-size:.82rem">@s.HazirlayanSef</span>
+                            }
+                            @if (s.Durum != SiparisDurumu.Hazir)
+                            {
+                                <form asp-action="Iptal" asp-route-id="@s.Id" method="post" data-hizli data-onay="Masa @s.Adisyon.Masa.No siparişi iptal edilsin mi? Tutar hesaba yazılmaz.">
+                                    <button class="dugme dugme-sade dugme-kucuk" type="submit" title="Siparişi iptal et">İptal</button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>

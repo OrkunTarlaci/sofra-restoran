@@ -1,0 +1,55 @@
+@model List<Urun>
+@{
+    ViewData["Title"] = "Menü";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Menü</h1>
+        <p>Biten ürünü "Tükendi" ile kapatın, müşteri menüsünden hemen kalkar.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <form method="get" class="d-flex gap-2">
+            <input class="form-control" name="ara" value="@ViewData["Ara"]" placeholder="Ürün ara" aria-label="Ürün ara" />
+            <button class="dugme dugme-ikincil" type="submit">Ara</button>
+        </form>
+        <a class="dugme" asp-action="Create">Yeni ürün</a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="kart bos-durum"><h2>Ürün bulunamadı</h2><p class="mb-0">Aramayı temizleyin ya da yeni ürün ekleyin.</p></div>
+}
+else
+{
+    <div class="kart tablo-kap">
+        <table class="tablo">
+            <thead><tr><th style="width:68px"></th><th>Ürün</th><th class="sag">Fiyat</th><th>Süre</th><th>Durum</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var grup in Model.GroupBy(u => u.Kategori!.Ad))
+                {
+                    <tr class="grup"><td colspan="6">@grup.Key</td></tr>
+                    @foreach (var u in grup)
+                    {
+                        <tr class="@(u.Aktif ? "" : "pasif-satir")">
+                            <td>@if (!string.IsNullOrEmpty(u.GorselYolu)) { <img class="tablo-foto" src="@u.GorselYolu" alt="" loading="lazy" /> } else { <span class="tablo-foto-bos">@u.Ad[0]</span> }</td>
+                            <td><strong>@u.Ad</strong>@if (!string.IsNullOrEmpty(u.Aciklama)) { <div class="soluk" style="font-size:.86rem">@u.Aciklama</div> }</td>
+                            <td class="sag rakam">@Bicim.Para(u.Fiyat)</td>
+                            <td class="rakam">@u.HazirlamaSuresiDk dk</td>
+                            <td>@if (u.Aktif) { <span class="etiket hazir">Menüde</span> } else { <span class="etiket">Tükendi</span> }</td>
+                            <td>
+                                <div class="islemler">
+                                    <form asp-action="AktiflikDegistir" asp-route-id="@u.Id" method="post" class="satir-form">
+                                        <button class="dugme dugme-ikincil dugme-kucuk" type="submit">@(u.Aktif ? "Tükendi" : "Tekrar aç")</button>
+                                    </form>
+                                    <a class="dugme dugme-ikincil dugme-kucuk" asp-action="Edit" asp-route-id="@u.Id">Düzenle</a>
+                                    <a class="dugme dugme-tehlike dugme-kucuk" asp-action="Delete" asp-route-id="@u.Id">Sil</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,142 @@
+@model AdisyonDetayViewModel
+@{
+    ViewData["Title"] = $"Masa {Model.Masa.No}";
+    ViewData["Grup"] = "salon";
+    ViewData["SureYenile"] = "1";
+    var paketler = Model.Fiyatlar.Paketler.Where(p => p.PaketFiyati.HasValue && p.Urunler.Any() && p.SaatUygun(Model.Fiyatlar.An)).ToList();
+    var secenekVerisi = Model.Menu.SelectMany(k => k.Urunler).Where(u => u.Secenekler.Any())
+        .ToDictionary(u => "u" + u.Id, u => u.Secenekler.OrderBy(x => x.Sira).Select(x => new { id = x.Id, grup = x.Grup, ad = x.Ad, ek = x.EkFiyat }));
+}
+<div class="sayfa-basi">
+    <div>
+        <a asp-action="Index" class="soluk text-decoration-none" style="font-size:.9rem">← Salon</a>
+        <h1>Masa @Model.Masa.No <span class="soluk fw-normal" style="font-size:1rem">· @Model.Masa.Bolge · @Model.Masa.Kapasite kişilik</span></h1>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <span class="canli" data-canli-gosterge>Bağlanıyor…</span>
+        <button class="dugme dugme-ikincil dugme-kucuk" type="button" data-ses-dugme>Sesli uyarıyı aç</button>
+    </div>
+</div>
+
+<div class="adisyon-izgara">
+    <div data-canli="/Salon/MasaDetay/@Model.Masa.Id">
+        <partial name="_Adisyon" model="Model" />
+    </div>
+
+    <div class="yan-sutun">
+        <div class="kart kart-ic masa-qr-kart">
+            <button type="button" class="masa-qr-buyuk" data-qr-buyut
+                    data-qr-baslik="Masa @Model.Masa.No" data-qr-resim="/Masa/Qr/@Model.Masa.Kod" data-qr-adres="/m/@Model.Masa.Kod">
+                <img src="/Masa/Qr/@Model.Masa.Kod" alt="Masa @Model.Masa.No QR kodu" width="120" height="120" />
+            </button>
+            <div>
+                <h2 class="mb-1">Masa @Model.Masa.No QR'ı</h2>
+                <p class="soluk mb-0" style="font-size:.86rem">Misafir okutunca menü bu masaya bağlı açılır ve sipariş bu adisyona düşer. Büyütmek için dokunun.</p>
+            </div>
+        </div>
+        <form class="kart kart-ic" asp-action="UrunEkle" method="post" id="garsonEkle">
+            <h2>Siparişe ürün ekle</h2>
+            <p class="soluk" style="font-size:.88rem">Müşteri sözlü sipariş verirse buradan girin. Sipariş mutfağa düşer.</p>
+            <input type="hidden" name="masaId" value="@Model.Masa.Id" />
+            <div class="mb-3">
+                <label class="form-label" for="secim">Ürün</label>
+                <select class="form-select" id="secim" name="secim" required>
+                    <option value="">Seçin</option>
+                    @if (paketler.Any())
+                    {
+                        <optgroup label="Menü paketleri">
+                            @foreach (var p in paketler)
+                            {
+                                <option value="p@(p.Id)">@p.Ad · @Bicim.Para(p.PaketFiyati!.Value)</option>
+                            }
+                        </optgroup>
+                    }
+                    @foreach (var k in Model.Menu.Where(k => k.Urunler.Any()))
+                    {
+                        <optgroup label="@k.Ad">
+                            @foreach (var u in k.Urunler)
+                            {
+                                var indirim = Model.Fiyatlar.Indirim(u.Id);
+                                <option value="u@(u.Id)">@u.Ad · @Bicim.Para(Model.Fiyatlar.Fiyat(u))@(indirim != null ? $" (%{indirim.IndirimYuzde} indirim)" : "")</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </div>
+            <div id="garsonSecenekler"></div>
+            <div class="mb-3">
+                <label class="form-label" for="adet">Adet</label>
+                <input class="form-control" id="adet" name="adet" type="number" min="1" max="20" value="1" inputmode="numeric" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="not">Not <span class="soluk fw-normal">(isteğe bağlı)</span></label>
+                <input class="form-control" id="not" name="not" maxlength="120" placeholder="Örn. soğansız" />
+            </div>
+            <button class="dugme dugme-tam" type="submit">Mutfağa gönder</button>
+        </form>
+
+        @if (Model.Adisyon != null || Model.Masa.OturmaZamani != null)
+        {
+            var bos = Model.DigerMasalar.Where(x => !x.Dolu).ToList();
+            var dolu = Model.DigerMasalar.Where(x => x.Dolu).ToList();
+            <form class="kart kart-ic" asp-action="Tasi" asp-route-id="@Model.Masa.Id" method="post"
+                  data-onay="Masa @Model.Masa.No misafirleri seçilen masaya alınsın mı? Dolu masa seçtiyseniz iki hesap birleşir.">
+                <h2>Masayı taşı ya da birleştir</h2>
+                <p class="soluk" style="font-size:.88rem">Misafirler başka masaya geçerse siparişleri ve hesabı da gider. Dolu bir masa seçerseniz iki masanın hesabı tek adisyonda birleşir. Müşterinin telefonu yeni masaya kendiliğinden geçer.</p>
+                <div class="mb-3">
+                    <label class="form-label" for="hedefId">Yeni masa</label>
+                    <select class="form-select" id="hedefId" name="hedefId" required>
+                        <option value="">Seçin</option>
+                        @if (bos.Any())
+                        {
+                            <optgroup label="Boş masalar (taşınır)">
+                                @foreach (var x in bos)
+                                {
+                                    <option value="@x.Masa.Id">Masa @x.Masa.No · @x.Masa.Bolge · @x.Masa.Kapasite kişilik</option>
+                                }
+                            </optgroup>
+                        }
+                        @if (dolu.Any())
+                        {
+                            <optgroup label="Dolu masalar (hesaplar birleşir)">
+                                @foreach (var x in dolu)
+                                {
+                                    <option value="@x.Masa.Id">Masa @x.Masa.No · @x.Masa.Bolge · birleştir</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </div>
+                <button class="dugme dugme-ikincil dugme-tam" type="submit">Taşı</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// Seçilen ürünün seçenekleri: gruplar açılır liste (biri seçilir), eklemeler onay kutusu.
+// Hepsi "secenekler" adıyla gider, sunucu listeyi doğrular.
+(function () {
+    const veri = @Json.Serialize(secenekVerisi);
+    const alan = document.getElementById('garsonSecenekler');
+    const kacis = (m) => String(m).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const ek = (x) => x.ek > 0 ? ' (+' + Sofra.tl(x.ek) + ')' : '';
+    document.getElementById('secim').addEventListener('change', (e) => {
+        const liste = veri[e.target.value] || [];
+        const gruplar = {};
+        const ekstra = [];
+        liste.forEach(x => x.grup ? (gruplar[x.grup] ??= []).push(x) : ekstra.push(x));
+        alan.innerHTML = Object.entries(gruplar).map(([g, l]) => `
+            <div class="mb-3">
+                <label class="form-label">${kacis(g)}</label>
+                <select class="form-select" name="secenekler">${l.map(x => `<option value="${x.id}">${kacis(x.ad)}${ek(x)}</option>`).join('')}</select>
+            </div>`).join('') + (ekstra.length ? `
+            <div class="mb-3 garson-ekstra">
+                <span class="form-label d-block">İsteğe göre</span>
+                ${ekstra.map(x => `<label><input type="checkbox" name="secenekler" value="${x.id}" /> ${kacis(x.ad)}${ek(x)}</label>`).join('')}
+            </div>` : '');
+    });
+})();
+</script>
+}

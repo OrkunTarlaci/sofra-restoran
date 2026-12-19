@@ -1,0 +1,26 @@
+@model List<Masa>
+@{
+    ViewData["Title"] = "QR kartları";
+    var taban = (string)ViewData["TabanAdres"]!;
+}
+<div class="sayfa-basi yazdirma">
+    <div>
+        <h1>QR kartları</h1>
+        <p>Kodlar <span class="kod">@taban</span> adresine yönlenir. Telefonlar bu bilgisayarla aynı Wi-Fi ağında olmalı.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="dugme dugme-ikincil" asp-action="Index">Masalar</a>
+        <button class="dugme" type="button" onclick="window.print()">Yazdır</button>
+    </div>
+</div>
+<div class="qr-izgara">
+    @foreach (var m in Model)
+    {
+        <div class="qr-kart">
+            <div class="marka-kucuk">Sofra</div>
+            <img src="/Masa/Qr/@m.Kod" alt="Masa @m.No QR kodu" loading="lazy" />
+            <div class="masa-no">Masa @m.No</div>
+            <p>Menü ve sipariş için telefonunuzun kamerasıyla okutun.</p>
+        </div>
+    }
+</div>

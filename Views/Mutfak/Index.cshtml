@@ -1,0 +1,44 @@
+@model MutfakViewModel
+@{
+    ViewData["Title"] = "Mutfak";
+    ViewData["Grup"] = "mutfak";
+    ViewData["GenisSayfa"] = true;
+    ViewData["SureYenile"] = "1";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Mutfak</h1>
+        <p>Siparişler geldiği sırayla soldan düşer. Başladığınızda adınız siparişe yazılır.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <span class="canli" data-canli-gosterge>Bağlanıyor…</span>
+        <button class="dugme dugme-ikincil dugme-kucuk" type="button" data-ses-dugme>Sesli uyarıyı aç</button>
+    </div>
+</div>
+
+<div data-canli="/Mutfak/Pano">
+    <partial name="_Pano" model="Model" />
+</div>
+
+@section Scripts {
+<script>
+    // Yeni gelen bileti kısa süre vurgula, sekme başlığında bekleyen sayısını göster.
+    (function () {
+        const idler = () => new Set([...document.querySelectorAll('.bilet[data-durum="Yeni"]')].map(b => b.dataset.id));
+        let onceki = idler();
+        const baslik = (n) => document.title = (n ? `(${n}) ` : '') + 'Mutfak · Sofra';
+        baslik(onceki.size);
+        document.addEventListener('sofra:yenilendi', () => {
+            const simdi = idler();
+            const yeniler = [...simdi].filter(id => !onceki.has(id));
+            yeniler.forEach(id => document.querySelector(`.bilet[data-id="${id}"]`)?.classList.add('yeni-gelen'));
+            if (yeniler.length === 1) {
+                const masa = document.querySelector(`.bilet[data-id="${yeniler[0]}"] .bilet-masa`)?.textContent.trim();
+                Sofra.toast(masa ? `${masa} yeni sipariş verdi.` : 'Yeni sipariş geldi.');
+            } else if (yeniler.length) Sofra.toast(`${yeniler.length} yeni sipariş geldi.`);
+            onceki = simdi;
+            baslik(simdi.size);
+        });
+    })();
+</script>
+}

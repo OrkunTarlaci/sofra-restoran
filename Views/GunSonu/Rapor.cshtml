@@ -1,0 +1,93 @@
+@model GunRaporu
+@{
+    Layout = null;
+    var z = Model.ZNo.HasValue;
+    var yazdir = ViewData["Yazdir"] as bool? == true;
+    var baslik = z ? $"Z-{Model.ZNo:D4}" : "X raporu";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@baslik · Sofra</title>
+    <link rel="stylesheet" href="~/css/fis.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="fis">
+        <h1>Sofra</h1>
+        <div class="orta">Lokanta</div>
+        <div class="baslik">@(z ? "Z RAPORU · GÜN SONU" : "X RAPORU · ARA RAPOR")</div>
+        @if (!z) { <div class="orta" style="font-size:11px">Gün kapanmadı, kayıt tutulmaz.</div> }
+        <div class="cizgi"></div>
+        <table>
+            @if (z) { <tr><td>Z no</td><td class="s">@Model.ZNo!.Value.ToString("D4")</td></tr> }
+            <tr><td>Başlangıç</td><td class="s">@Model.Baslangic.ToString("dd.MM.yyyy HH:mm")</td></tr>
+            <tr><td>Bitiş</td><td class="s">@Model.Bitis.ToString("dd.MM.yyyy HH:mm")</td></tr>
+            @if (Model.Personel != null) { <tr><td>Düzenleyen</td><td class="s">@Model.Personel</td></tr> }
+        </table>
+
+        <div class="cizgi"></div>
+        <div class="bolum">SATIŞ</div>
+        <table>
+            <tr><td>Kapanan hesap</td><td class="s">@Model.HesapSayisi</td></tr>
+            <tr><td>Alınan ödeme</td><td class="s">@Model.OdemeSayisi</td></tr>
+            <tr><td>Ortalama hesap</td><td class="s">@Bicim.Para(Model.OrtalamaHesap)</td></tr>
+            <tr><td>Kampanya indirimi</td><td class="s">@Bicim.Para(Model.IndirimToplam)</td></tr>
+            <tr><td>İptal (@Model.IptalSayisi sipariş)</td><td class="s">@Bicim.Para(Model.IptalTutari)</td></tr>
+        </table>
+
+        <div class="cizgi"></div>
+        <div class="bolum">KASA</div>
+        <table>
+            <tr><td>Nakit</td><td class="s">@Bicim.Para(Model.NakitToplam)</td></tr>
+            <tr><td>Kredi / banka kartı</td><td class="s">@Bicim.Para(Model.KartToplam)</td></tr>
+            <tr class="buyuk"><td>TOPLAM</td><td class="s">@Bicim.Para(Model.Toplam)</td></tr>
+        </table>
+
+        <div class="cizgi"></div>
+        <div class="bolum">KDV DÖKÜMÜ</div>
+        <table>
+            <tr><td>Matrah (%10)</td><td class="s">@Bicim.Para(Model.Matrah)</td></tr>
+            <tr><td>KDV (%10)</td><td class="s">@Bicim.Para(Model.Kdv)</td></tr>
+            <tr><td>KDV dahil toplam</td><td class="s">@Bicim.Para(Model.Toplam)</td></tr>
+        </table>
+
+        @if (Model.Personeller.Any())
+        {
+            <div class="cizgi"></div>
+            <div class="bolum">PERSONEL</div>
+            <table>
+                @foreach (var p in Model.Personeller)
+                {
+                    <tr><td>@p.Ad <small>@p.Sayi ödeme</small></td><td class="s">@Bicim.Para(p.Tutar)</td></tr>
+                }
+            </table>
+        }
+
+        @if (Model.UrunSatislari.Any())
+        {
+            <div class="cizgi"></div>
+            <div class="bolum">ÜRÜN SATIŞLARI</div>
+            <table>
+                @foreach (var u in Model.UrunSatislari)
+                {
+                    <tr><td>@u.Adet x @u.Ad</td><td class="s">@Bicim.Para(u.Tutar)</td></tr>
+                }
+            </table>
+        }
+
+        <div class="cizgi"></div>
+        <div class="orta">@(z ? "Gün kapandı. Yeni dönem sıfırdan başlar." : $"Yazdırma: {DateTime.Now:dd.MM.yyyy HH:mm}")</div>
+        <div class="orta" style="font-size:10.5px;margin-top:6px;color:#555">Bilgi amaçlıdır, mali değeri yoktur.</div>
+    </div>
+    <div class="islem">
+        <a href="/GunSonu">Gün sonu sayfası</a>
+        <button type="button" onclick="window.print()">Yazdır</button>
+    </div>
+    @if (yazdir)
+    {
+        <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
+    }
+</body>
+</html>

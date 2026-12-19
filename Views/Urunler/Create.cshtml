@@ -1,0 +1,16 @@
+@model Urun
+@{
+    ViewData["Title"] = "Yeni ürün";
+}
+<div class="kart form-genis">
+    <form class="kart-ic p-4" asp-action="Create" method="post" enctype="multipart/form-data">
+        <h1 class="mb-4">Yeni ürün</h1>
+        
+        <partial name="_Form" model="Model" />
+        <div class="form-alt">
+            <button class="dugme" type="submit">Ürünü ekle</button>
+            <a class="dugme dugme-ikincil" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

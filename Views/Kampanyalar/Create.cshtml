@@ -1,0 +1,14 @@
+@model KampanyaFormuViewModel
+@{
+    ViewData["Title"] = "Yeni kampanya";
+}
+<div class="kart form-genis">
+    <form class="kart-ic p-4" asp-action="Create" method="post">
+        <h1 class="mb-4">Yeni kampanya</h1>
+        <partial name="_Form" model="Model" />
+        <div class="form-alt">
+            <button class="dugme" type="submit">Kampanyayı kaydet</button>
+            <a class="dugme dugme-ikincil" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</div>

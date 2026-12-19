@@ -1,0 +1,23 @@
+# Derleme çıktıları
+bin/
+obj/
+out/
+publish/
+
+# Yerel veritabanı (uygulama ilk açılışta migration ve örnek verilerle kendisi oluşturur)
+*.db
+*.db-shm
+*.db-wal
+
+# Şefin yüklediği ürün fotoğrafları (veritabanıyla birlikte yerelde kalır)
+wwwroot/uploads/
+
+# Editör ve işletim sistemi dosyaları
+.vs/
+.vscode/*
+!.vscode/tasks.json
+.idea/
+*.user
+*.suo
+Thumbs.db
+.DS_Store

@@ -1,0 +1,27 @@
+@model List<GorselKaynagi>
+@{
+    ViewData["Title"] = "Fotoğraf kaynakları";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Fotoğraf kaynakları</h1>
+        <p>Menüdeki fotoğraflar Wikimedia Commons'tan alındı. Lisansları atıf istediği için yazarları aşağıda listeleniyor.</p>
+    </div>
+</div>
+<div class="kart tablo-kap">
+    <table class="tablo">
+        <thead><tr><th></th><th>Fotoğraf</th><th>Yazar</th><th>Lisans</th></tr></thead>
+        <tbody>
+            @foreach (var g in Model)
+            {
+                <tr>
+                    <td><img class="tablo-foto" src="@g.Dosya" alt="" loading="lazy" /></td>
+                    <td><a href="@g.Sayfa" target="_blank" rel="noopener">@g.Baslik</a></td>
+                    <td>@g.Yazar</td>
+                    <td>@if (!string.IsNullOrEmpty(g.LisansUrl)) { <a href="@g.LisansUrl" target="_blank" rel="noopener">@g.Lisans</a> } else { @g.Lisans }</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="soluk mt-3" style="font-size:.9rem">Fotoğraflar menüye uyması için 4:3 oranında kırpıldı.</p>

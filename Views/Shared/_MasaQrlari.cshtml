@@ -1,0 +1,23 @@
+@model List<MasaQrOgesi>
+@* Masaların sabit QR'ları. Küçük QR'a dokununca tam ekran büyür (site.js, data-qr-buyut).
+   Ana sayfada, garsonun salon ekranında ve yazdırma sayfasında aynı kodlar kullanılır. *@
+<div class="masa-qr-izgara">
+    @foreach (var o in Model)
+    {
+        <button type="button" class="masa-qr @(o.Dolu ? "dolu" : "")"
+                data-qr-buyut data-qr-isaretsiz
+                data-qr-baslik="Masa @o.Masa.No"
+                data-qr-resim="/Masa/Qr/@o.Masa.Kod"
+                data-qr-adres="/m/@o.Masa.Kod"
+                aria-label="Masa @o.Masa.No QR kodunu büyüt, @(o.Dolu ? "dolu" : "boş")">
+            <img src="/Masa/Qr/@o.Masa.Kod" alt="" loading="lazy" width="120" height="120" />
+            <span class="masa-qr-no">Masa @o.Masa.No</span>
+            <span class="masa-qr-durum">@(o.Dolu ? "Dolu" : "Boş")</span>
+        </button>
+    }
+</div>
+@if (ViewData["Sayac"] is true)
+{
+    var bos = Model.Count(o => !o.Dolu);
+    <p class="masa-qr-sayac" aria-live="polite">@(bos == 0 ? "Şu an bütün masalar dolu" : $"{bos} / {Model.Count} masa boş")</p>
+}

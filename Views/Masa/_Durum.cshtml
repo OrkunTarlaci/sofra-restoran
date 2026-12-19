@@ -1,0 +1,60 @@
+@model Adisyon?
+@{
+    var masa = (Masa)ViewData["Masa"]!;
+    var siparisler = Model?.Siparisler.OrderByDescending(s => s.Zaman).ToList() ?? new();
+    int Adim(SiparisDurumu d) => d switch { SiparisDurumu.Yeni => 1, SiparisDurumu.Hazirlaniyor => 2, SiparisDurumu.Hazir => 3, SiparisDurumu.ServisEdildi => 4, _ => 0 };
+}
+@if (masa.CagriTuru != null)
+{
+    <div class="cagri-bant">
+        <span>@(masa.CagriTuru == "Hesap" ? "Hesap isteğiniz garsona iletildi." : "Garsonumuz haberdar, birazdan masanızda.")</span>
+        <span class="soluk rakam">@Bicim.Saat(masa.CagriZamani!.Value)</span>
+    </div>
+}
+@if (siparisler.Any())
+{
+    <h2 class="bolge-baslik mt-2">Siparişleriniz</h2>
+    @foreach (var s in siparisler)
+    {
+        var adim = Adim(s.Durum);
+        <div class="takip-siparis">
+            <div class="takip-ust">
+                <strong>@Bicim.Saat(s.Zaman) siparişi</strong>
+                <span class="etiket @Bicim.Sinif(s.Durum)">@Bicim.Etiket(s.Durum)</span>
+            </div>
+            <ul class="takip-kalemler">
+                @foreach (var k in s.Kalemler)
+                {
+                    <li>
+                        @(k.Adet)× @k.UrunAdi
+                        @if (k.Secenekler != null || k.Not != null)
+                        {
+                            <small>@string.Join(" · ", new[] { k.Secenekler, k.Not }.Where(x => x != null))</small>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (s.Durum != SiparisDurumu.Iptal)
+            {
+                <div class="adim-cubugu" aria-hidden="true">
+                    @for (var i = 1; i <= 4; i++) { <span class="@(i <= adim ? "dolu" : "")"></span> }
+                </div>
+                <div class="adim-yazi" aria-hidden="true"><span>Alındı</span><span>Ocakta</span><span>Hazır</span><span>Masada</span></div>
+            }
+            else
+            {
+                <p class="takip-kalemler mt-2">Bu sipariş mutfak tarafından iptal edildi, hesabınıza yazılmadı.</p>
+            }
+        </div>
+    }
+    @if (Model!.Indirim > 0)
+    {
+        <div class="takip-indirim"><span>Kampanya indirimi</span><span class="rakam">−@Bicim.Para(Model.Indirim)</span></div>
+    }
+    <div class="takip-toplam"><span>Şu ana kadarki hesap</span><span class="rakam">@Bicim.Para(Model.Toplam)</span></div>
+    @if (Model.Odenen > 0)
+    {
+        <div class="takip-indirim"><span>Ödenen</span><span class="rakam">@Bicim.Para(Model.Odenen)</span></div>
+        <div class="takip-toplam"><span>Kalan</span><span class="rakam">@Bicim.Para(Model.Kalan)</span></div>
+    }
+}

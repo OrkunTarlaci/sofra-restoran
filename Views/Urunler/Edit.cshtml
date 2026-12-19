@@ -1,0 +1,71 @@
+@model Urun
+@{
+    ViewData["Title"] = "Ürünü düzenle";
+}
+<div class="kart form-genis">
+    <form class="kart-ic p-4" asp-action="Edit" method="post" enctype="multipart/form-data">
+        <h1 class="mb-4">Ürünü düzenle</h1>
+        <input type="hidden" asp-for="Id" />
+        <partial name="_Form" model="Model" />
+        <div class="form-alt">
+            <button class="dugme" type="submit">Değişiklikleri kaydet</button>
+            <a class="dugme dugme-ikincil" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</div>
+
+@{
+    var secenekler = (List<UrunSecenegi>)ViewBag.Secenekler;
+    var gruplar = secenekler.Where(x => x.Grup != null).Select(x => x.Grup!).Distinct().ToList();
+}
+<div class="kart form-genis mt-3" id="secenekler">
+    <div class="kart-ic p-4">
+        <h2>Müşterinin seçebileceği seçenekler</h2>
+        <p class="soluk">Aynı gruptaki seçeneklerden yalnızca biri seçilir (ör. <b>Pişme</b>: Az / Orta / İyi). Grubu boş bırakılanlar isteğe bağlı eklemedir, istenen kadarı işaretlenir (ör. Ekstra kaşar). Ek fiyat ürün fiyatına eklenir.</p>
+
+        @if (!secenekler.Any())
+        {
+            <p class="soluk mb-3">Bu üründe seçenek yok. Müşteri ürünü doğrudan sepete ekler.</p>
+        }
+        else
+        {
+            <table class="tablo secenek-tablo mb-3">
+                <thead><tr><th>Grup</th><th>Seçenek</th><th class="sag">Ek fiyat</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var x in secenekler)
+                    {
+                        <tr>
+                            <td>@(x.Grup ?? "İsteğe bağlı")</td>
+                            <td><strong>@x.Ad</strong></td>
+                            <td class="sag rakam">@(x.EkFiyat > 0 ? "+" + Bicim.Para(x.EkFiyat) : "—")</td>
+                            <td class="sag">
+                                <form asp-action="SecenekSil" asp-route-id="@x.Id" method="post" data-onay="@x.Ad seçeneği kaldırılsın mı?">
+                                    <button class="dugme dugme-tehlike dugme-kucuk" type="submit">Kaldır</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <form asp-action="SecenekEkle" method="post" class="secenek-ekle">
+            <input type="hidden" name="urunId" value="@Model.Id" />
+            <div>
+                <label class="form-label" for="sGrup">Grup <span class="soluk fw-normal">(isteğe bağlı)</span></label>
+                <input class="form-control" id="sGrup" name="grup" maxlength="30" list="grupListesi" placeholder="Örn. Pişme" />
+                <datalist id="grupListesi">@foreach (var g in gruplar) { <option value="@g"></option> }</datalist>
+            </div>
+            <div>
+                <label class="form-label" for="sAd">Seçenek</label>
+                <input class="form-control" id="sAd" name="ad" maxlength="40" required placeholder="Örn. Az pişmiş" />
+            </div>
+            <div>
+                <label class="form-label" for="sEk">Ek fiyat (₺)</label>
+                <input class="form-control rakam" id="sEk" name="ekFiyat" type="number" min="0" max="10000" step="0.01" value="0" inputmode="decimal" />
+            </div>
+            <button class="dugme" type="submit">Ekle</button>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

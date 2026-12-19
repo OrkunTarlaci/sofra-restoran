@@ -1,0 +1,39 @@
+@model List<Masa>
+@{
+    ViewData["Title"] = "Masalar ve QR";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Masalar ve QR</h1>
+        <p>Her masanın QR kodu kendi anahtarını taşır. Kart kaybolursa "Kodu yenile" ile eskisini geçersiz yapın.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="dugme dugme-ikincil" asp-action="QrKartlari">QR kartlarını yazdır</a>
+        <a class="dugme" asp-action="Create">Yeni masa</a>
+    </div>
+</div>
+<div class="kart tablo-kap">
+    <table class="tablo">
+        <thead><tr><th>Masa</th><th>Bölge</th><th>Kişi</th><th>QR anahtarı</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var m in Model)
+            {
+                <tr>
+                    <td><strong>Masa @m.No</strong></td>
+                    <td>@m.Bolge</td>
+                    <td class="rakam">@m.Kapasite</td>
+                    <td><a class="kod" href="/m/@m.Kod" target="_blank" rel="noopener">@m.Kod</a></td>
+                    <td>
+                        <div class="islemler">
+                            <form asp-action="KoduYenile" asp-route-id="@m.Id" method="post" class="satir-form" data-onay="Masa @m.No için yeni QR kodu üretilsin mi? Masadaki eski kart çalışmaz hâle gelir.">
+                                <button class="dugme dugme-ikincil dugme-kucuk" type="submit">Kodu yenile</button>
+                            </form>
+                            <a class="dugme dugme-ikincil dugme-kucuk" asp-action="Edit" asp-route-id="@m.Id">Düzenle</a>
+                            <a class="dugme dugme-tehlike dugme-kucuk" asp-action="Delete" asp-route-id="@m.Id">Sil</a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

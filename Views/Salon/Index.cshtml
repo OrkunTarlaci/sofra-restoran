@@ -1,0 +1,31 @@
+@model SalonViewModel
+@{
+    ViewData["Title"] = "Salon";
+    ViewData["Grup"] = "salon";
+    ViewData["GenisSayfa"] = true;
+    ViewData["SureYenile"] = "1";
+}
+<div class="sayfa-basi">
+    <div>
+        <h1>Salon</h1>
+        <p>Masaya dokunun, adisyonu açın. Mutfaktan çıkan tabaklar sağda listelenir.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <span class="canli" data-canli-gosterge>Bağlanıyor…</span>
+        <button class="dugme dugme-ikincil dugme-kucuk" type="button" data-ses-dugme>Sesli uyarıyı aç</button>
+    </div>
+</div>
+
+<div data-canli="/Salon/Plan">
+    <partial name="_Plan" model="Model" />
+</div>
+
+@section Scripts {
+<script>
+    // Sekme başlığında bekleyen iş sayısı (hazır tabak + çağrı).
+    document.addEventListener('sofra:yenilendi', () => {
+        const n = document.querySelectorAll('[data-hazir]').length + document.querySelectorAll('.masa-kart:not([data-cagri=""])').length;
+        document.title = (n ? `(${n}) ` : '') + 'Salon · Sofra';
+    });
+</script>
+}

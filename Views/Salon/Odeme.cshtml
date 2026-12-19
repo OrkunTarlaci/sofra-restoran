@@ -1,0 +1,266 @@
+@model Adisyon
+@{
+    ViewData["Title"] = $"Ödeme · Masa {Model.Masa!.No}";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var kalemler = Model.Siparisler.Where(s => s.Durum != SiparisDurumu.Iptal).OrderBy(s => s.Zaman).SelectMany(s => s.Kalemler).ToList();
+    var odenmemis = kalemler.Where(k => k.Adet > k.OdenenAdet).ToList();
+    var bekleyen = Model.Siparisler.Count(s => s.Durum is SiparisDurumu.Yeni or SiparisDurumu.Hazirlaniyor);
+    var kalan = Model.Kalan;
+    var esitBasladi = Model.EsitBolumKisi != null;
+    var araFis = TempData["AraFis"] as int?;
+}
+<div class="sayfa-basi">
+    <div>
+        <a asp-action="Masa" asp-route-id="@Model.MasaId" class="soluk text-decoration-none" style="font-size:.9rem">← Masa @Model.Masa.No</a>
+        <h1>Ödeme al</h1>
+        <p>Adisyon #@Model.Id · açılış @Bicim.Saat(Model.AcilisZamani)</p>
+    </div>
+</div>
+
+@if (araFis != null)
+{
+    <div class="ara-fis-bant">
+        <span>Bu kişinin ara fişi hazır.</span>
+        <a class="dugme dugme-ikincil dugme-kucuk" href="/Salon/AraFis/@araFis?yazdir=true" target="_blank" rel="noopener">Ara fişi yazdır</a>
+    </div>
+}
+@if (bekleyen > 0)
+{
+    <div class="bildirim bildirim-hata">Mutfakta hâlâ @bekleyen sipariş hazırlanıyor. Hesabı kapatmak için hazır olmasını bekleyin. Bu arada ürün bazında ya da eşit pay alabilirsiniz.</div>
+}
+
+<div class="odeme">
+    <div class="kart kart-ic">
+        <h2>Hesap dökümü</h2>
+        <table class="dokum">
+            @foreach (var k in kalemler)
+            {
+                <tr class="@(k.OdenenAdet >= k.Adet ? "odendi" : "")">
+                    <td>
+                        @(k.Adet)× @k.UrunAdi
+                        @if (k.Secenekler != null) { <small class="dokum-detay">@k.Secenekler</small> }
+                        @if (k.Not != null) { <small class="dokum-detay">Not: @k.Not</small> }
+                        @if (k.OdenenAdet > 0) { <small class="kalem-odendi">@(k.OdenenAdet >= k.Adet ? "Ödendi" : $"{k.OdenenAdet} / {k.Adet} ödendi")</small> }
+                    </td>
+                    <td>
+                        @Bicim.Para(k.Tutar)
+                        @if (k.ListeFiyati.HasValue) { <del class="dokum-detay">@Bicim.Para(k.ListeFiyati.Value * k.Adet)</del> }
+                    </td>
+                </tr>
+            }
+            @if (Model.Indirim > 0)
+            {
+                <tr class="indirim"><td>Kampanya indirimi</td><td>−@Bicim.Para(Model.Indirim)</td></tr>
+            }
+            <tr class="toplam"><td>Toplam</td><td>@Bicim.Para(Model.Toplam)</td></tr>
+        </table>
+
+        @if (Model.Odemeler.Any())
+        {
+            <h3 class="odenenler-baslik">Alınan ödemeler</h3>
+            <ul class="odenenler">
+                @foreach (var o in Model.Odemeler.OrderBy(o => o.Zaman))
+                {
+                    <li>
+                        <span>
+                            @Bicim.Saat(o.Zaman) · @o.Aciklama · @(o.Yontem == OdemeYontemi.Kart ? "Kart" : "Nakit")
+                            <a href="/Salon/AraFis/@o.Id" target="_blank" rel="noopener">fiş</a>
+                        </span>
+                        <span class="rakam">@Bicim.Para(o.Tutar)</span>
+                    </li>
+                }
+            </ul>
+            <div class="kalan-satir"><span>Kalan</span><span class="rakam">@Bicim.Para(kalan)</span></div>
+        }
+        <p class="soluk mt-3 mb-0" style="font-size:.86rem">Fiyatlara KDV dahildir.</p>
+    </div>
+
+    <form class="kart kart-ic" asp-action="OdemeAl" asp-route-id="@Model.Id" method="post" id="odemeFormu">
+        <h2>Hesap nasıl ödenecek?</h2>
+        <div class="secenek secenek-uc">
+            <input type="radio" name="mod" id="mTamami" value="tamami" checked />
+            <label for="mTamami">Tek seferde<small>@(Model.Odemeler.Any() ? "Kalanın hepsi" : "Hesabın hepsi")</small></label>
+            <input type="radio" name="mod" id="mUrun" value="urun" @(esitBasladi || !odenmemis.Any() ? "disabled" : "") />
+            <label for="mUrun">Herkes kendi<small>Ürün seçerek</small></label>
+            <input type="radio" name="mod" id="mEsit" value="esit" />
+            <label for="mEsit">Eşit böl<small>@(esitBasladi ? $"{Model.EsitBolumKisi} kişiye bölündü" : "Kişi sayısına")</small></label>
+        </div>
+
+        <div id="urunPaneli" class="bolme-paneli" hidden>
+            <p class="soluk mb-2" style="font-size:.9rem">Bu kişinin ödeyeceği ürünleri seçin. Kalanlar hesapta bekler.</p>
+            @foreach (var k in odenmemis)
+            {
+                var acik = k.Adet - k.OdenenAdet;
+                <div class="bolme-satir" data-birim="@k.BirimFiyat.ToString(inv)" data-azami="@acik">
+                    <div>
+                        <div class="fw-semibold">@k.UrunAdi</div>
+                        <small class="soluk">@(k.Secenekler != null ? k.Secenekler + " · " : "")@Bicim.Para(k.BirimFiyat) · @acik adet ödenmedi</small>
+                    </div>
+                    <div class="adet-kontrol">
+                        <button type="button" data-bolme="-1" aria-label="@k.UrunAdi bir azalt">−</button>
+                        <span>0</span>
+                        <button type="button" data-bolme="1" aria-label="@k.UrunAdi bir artır">+</button>
+                    </div>
+                    <input type="hidden" name="kalem[@k.Id]" value="0" />
+                </div>
+            }
+        </div>
+
+        <div id="esitPaneli" class="bolme-paneli" hidden>
+            @if (esitBasladi)
+            {
+                <p class="mb-0">Hesap <b>@Model.EsitBolumKisi kişiye</b> bölündü, <b>@Model.EsitBolumOdenen pay</b> ödendi. Sıradaki pay aşağıda.</p>
+            }
+            else
+            {
+                <span class="form-label d-block">Kaç kişi ödeyecek?</span>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="adet-kontrol">
+                        <button type="button" data-kisi="-1" aria-label="Bir kişi azalt">−</button>
+                        <span id="kisiGoster">2</span>
+                        <button type="button" data-kisi="1" aria-label="Bir kişi artır">+</button>
+                    </div>
+                    <span class="soluk">kişi</span>
+                </div>
+                <input type="hidden" name="kisi" id="kisi" value="2" />
+                <p class="soluk mt-2 mb-0" style="font-size:.88rem">Her kişiden sırayla bir pay alınır, her ödemede ara fiş çıkar.</p>
+            }
+        </div>
+
+        <div class="odenecek"><span>Bu ödeme</span><span class="rakam" id="odenecek"></span></div>
+
+        <h2 class="mt-3">Ödeme yöntemi</h2>
+        <div class="secenek">
+            <input type="radio" name="yontem" id="yNakit" value="Nakit" checked />
+            <label for="yNakit">Nakit<small>Para üstü hesaplanır</small></label>
+            <input type="radio" name="yontem" id="yKart" value="Kart" />
+            <label for="yKart">Kart<small>POS cihazı</small></label>
+        </div>
+
+        <div id="nakitAlani">
+            <label class="form-label" for="alinan">Alınan nakit</label>
+            <input class="form-control form-control-lg rakam" id="alinan" name="alinan" type="number" step="0.01" min="0" inputmode="decimal" />
+            <div class="hizli-tutar" id="hizliTutar"></div>
+            <div class="para-ustu"><span>Para üstü</span><span class="rakam" id="paraUstu">0,00 ₺</span></div>
+        </div>
+
+        <div id="kartAlani" hidden>
+            <div class="pos-ekran" aria-live="polite">
+                <div>POS · SOFRA</div>
+                <div class="tutar" id="posTutar"></div>
+                <div class="durum" id="posDurum">Tutarı POS'a göndermek için düğmeye basın.</div>
+            </div>
+            <button type="button" class="dugme dugme-ikincil dugme-tam mb-2" id="posGonder">Tutarı POS'a gönder</button>
+            <p class="soluk" style="font-size:.82rem">Bu ekran POS cihazının benzetimidir; kart bilgisi istenmez ve saklanmaz.</p>
+        </div>
+
+        <button type="submit" class="dugme dugme-buyuk dugme-tam mt-2" id="kapatDugme">Ödemeyi al</button>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const kalan = @kalan.ToString(inv);
+    const bekleyen = @bekleyen;
+    const esitKisi = @(Model.EsitBolumKisi?.ToString() ?? "null");
+    const esitOdenen = @Model.EsitBolumOdenen;
+    const $ = (id) => document.getElementById(id);
+    const yuvarla = (t) => Math.round(t * 100) / 100;
+    let posOnay = false, sonTutar = null;
+
+    const mod = () => document.querySelector('input[name="mod"]:checked').value;
+
+    function tutar() {
+        if (mod() === 'urun') {
+            let t = 0;
+            document.querySelectorAll('.bolme-satir').forEach(s => t += +s.dataset.birim * +s.querySelector('input').value);
+            return Math.min(yuvarla(t), kalan);
+        }
+        if (mod() === 'esit') {
+            const n = esitKisi ?? +$('kisi').value;
+            const kalanPay = n - esitOdenen;
+            return kalanPay <= 1 ? kalan : yuvarla(kalan / kalanPay);
+        }
+        return kalan;
+    }
+
+    function guncelle() {
+        $('urunPaneli').hidden = mod() !== 'urun';
+        $('esitPaneli').hidden = mod() !== 'esit';
+        const t = tutar();
+        if (t !== sonTutar) {
+            // Tutar değişince POS onayı ve nakit alanı da yenilenir.
+            sonTutar = t;
+            posOnay = false;
+            $('posDurum').textContent = 'Tutarı POS\'a göndermek için düğmeye basın.';
+            $('posDurum').classList.remove('tamam');
+            $('posGonder').disabled = false;
+            $('alinan').value = t.toFixed(2);
+            $('hizliTutar').innerHTML = `<button type="button" class="dugme dugme-ikincil dugme-kucuk" data-tutar="${t.toFixed(2)}">Tam tutar</button>` +
+                [50, 100, 200, 500, 1000, 2000].filter(x => x > t).slice(0, 3)
+                    .map(x => `<button type="button" class="dugme dugme-ikincil dugme-kucuk" data-tutar="${x}">${x} ₺</button>`).join('');
+        }
+        $('odenecek').textContent = Sofra.tl(t);
+        $('posTutar').textContent = Sofra.tl(t);
+
+        const kart = $('yKart').checked;
+        $('nakitAlani').hidden = kart;
+        $('kartAlani').hidden = !kart;
+        $('alinan').disabled = kart;
+        const fark = (parseFloat($('alinan').value) || 0) - t;
+        $('paraUstu').textContent = fark >= 0 ? Sofra.tl(fark) : 'Eksik: ' + Sofra.tl(-fark);
+
+        const son = t >= kalan;
+        const dugme = $('kapatDugme');
+        dugme.textContent = son ? 'Ödemeyi al, hesabı kapat ve fiş çıkar' : 'Ödemeyi al (ara fiş)';
+        dugme.disabled = t <= 0 || (son && bekleyen > 0) || (kart ? !posOnay : fark < 0);
+    }
+
+    document.addEventListener('change', (e) => { if (e.target.matches('input[name="mod"], input[name="yontem"]')) guncelle(); });
+    $('alinan').addEventListener('input', guncelle);
+    document.addEventListener('click', (e) => {
+        const hizli = e.target.closest('[data-tutar]');
+        if (hizli) { $('alinan').value = hizli.dataset.tutar; guncelle(); }
+
+        const b = e.target.closest('[data-bolme]');
+        if (b) {
+            const satir = b.closest('.bolme-satir');
+            const girdi = satir.querySelector('input');
+            const yeni = Math.min(+satir.dataset.azami, Math.max(0, +girdi.value + +b.dataset.bolme));
+            girdi.value = yeni;
+            satir.querySelector('.adet-kontrol span').textContent = yeni;
+            satir.classList.toggle('secili', yeni > 0);
+            guncelle();
+        }
+
+        const k = e.target.closest('[data-kisi]');
+        if (k) {
+            const yeni = Math.min(20, Math.max(2, +$('kisi').value + +k.dataset.kisi));
+            $('kisi').value = yeni;
+            $('kisiGoster').textContent = yeni;
+            guncelle();
+        }
+    });
+
+    $('posGonder').addEventListener('click', (e) => {
+        const dugme = e.currentTarget, durum = $('posDurum'), beklenen = sonTutar;
+        dugme.disabled = true;
+        const adimlar = [
+            [0, 'Tutar POS cihazına gönderildi…'],
+            [900, 'Kart bekleniyor, müşteri kartı okutuyor…'],
+            [2200, 'Banka onayı alınıyor…'],
+            [3300, 'Onaylandı. Ödemeyi alabilirsiniz.']
+        ];
+        adimlar.forEach(([ms, metin], i) => setTimeout(() => {
+            if (sonTutar !== beklenen) return; // bu arada tutar değiştiyse eski onay geçersiz
+            durum.textContent = metin;
+            if (i === adimlar.length - 1) { durum.classList.add('tamam'); posOnay = true; guncelle(); }
+        }, ms));
+    });
+
+    if (esitKisi) $('mEsit').checked = true;
+    guncelle();
+})();
+</script>
+}

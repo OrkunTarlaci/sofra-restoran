@@ -1,0 +1,27 @@
+@model Kategori
+@{
+    ViewData["Title"] = "Kategoriyi düzenle";
+}
+<div class="kart form-kutu">
+    <form class="kart-ic p-4" asp-action="Edit" method="post">
+        <h1 class="mb-4">Kategoriyi düzenle</h1>
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly"></div>
+        <div class="mb-3">
+            <label asp-for="Ad" class="form-label"></label>
+            <input asp-for="Ad" class="form-control" />
+            <span asp-validation-for="Ad"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Sira" class="form-label"></label>
+            <input asp-for="Sira" class="form-control rakam" type="number" min="0" max="99" />
+            <div class="form-ipucu">Küçük sayı menüde üstte görünür.</div>
+            <span asp-validation-for="Sira"></span>
+        </div>
+        <div class="form-alt">
+            <button class="dugme" type="submit">Kaydet</button>
+            <a class="dugme dugme-ikincil" asp-action="Index">Vazgeç</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

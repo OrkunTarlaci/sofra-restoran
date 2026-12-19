@@ -1,0 +1,55 @@
+﻿@model List<MasaQrOgesi>
+@{
+    ViewData["Title"] = "Hoş geldiniz";
+    ViewData["AnaSayfa"] = true;
+    ViewData["Grup"] = "karsilama";
+}
+<section class="karsilama-bas">
+    <h1>Hoş geldiniz</h1>
+    <p>Ne yapmak istiyorsunuz? Aşağıdan seçin.</p>
+</section>
+
+<section class="uc-kutu">
+    <article class="giris-kutu kutu-menu">
+        <div class="kutu-ikon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v8a3 3 0 0 0 3 3v7M7 3v6M10 3v8a3 3 0 0 1-3 3"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/></svg>
+        </div>
+        <h2>Menü ve sipariş</h2>
+        <p>Oturduğunuz masadaki QR'ı telefonunuzla okutun. Menü o masaya bağlı açılır, siparişiniz doğrudan mutfağa gider.</p>
+        <div class="kutu-masalar" data-canli="/Home/MasaQrlari"><partial name="_MasaQrlari" model="Model" view-data='new ViewDataDictionary(ViewData) { ["Sayac"] = true }' /></div>
+        <small class="kutu-not">QR'a dokunursanız büyür.</small>
+    </article>
+
+    <article class="giris-kutu kutu-garson">
+        <div class="kutu-ikon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18"/><path d="M5 17a7 7 0 0 1 14 0"/><path d="M12 10V8"/><path d="M10.5 8h3"/><path d="M4 20h16"/></svg>
+        </div>
+        <h2>Garson girişi</h2>
+        <p>Masaları, çağrıları ve hazır tabakları görün. Hesabı kapatıp fiş kesin.</p>
+        <ul class="kutu-liste">
+            <li>Masa planı ve adisyonlar</li>
+            <li>Sesli çağrı uyarısı</li>
+            <li>Nakit ve kartla ödeme, fiş</li>
+        </ul>
+        <a class="dugme dugme-dev" asp-controller="Hesap" asp-action="Giris" asp-route-rol="garson">Garson girişi</a>
+    </article>
+
+    <article class="giris-kutu kutu-sef">
+        <div class="kutu-ikon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14a4 4 0 0 1-1.2-7.8A5 5 0 0 1 12 3a5 5 0 0 1 6.2 3.2A4 4 0 0 1 17 14"/><path d="M7 14h10v6H7z"/><path d="M7 17h10"/></svg>
+        </div>
+        <h2>Şef girişi</h2>
+        <p>Gelen siparişleri sırayla görün, hazırlayın ve "Hazır" deyin. Menüyü düzenleyin.</p>
+        <ul class="kutu-liste">
+            <li>Canlı mutfak ekranı</li>
+            <li>Yeni siparişte sesli uyarı</li>
+            <li>Menü, fiyat ve fotoğraflar</li>
+        </ul>
+        <a class="dugme dugme-dev" asp-controller="Hesap" asp-action="Giris" asp-route-rol="sef">Şef girişi</a>
+    </article>
+</section>
+
+@if (GirisYoneticisi.IsSignedIn(User))
+{
+    <p class="text-center mt-4"><a asp-controller="Hesap" asp-action="Siparislerim">Siparişlerim</a></p>
+}

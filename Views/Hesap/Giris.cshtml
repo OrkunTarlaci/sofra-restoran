@@ -1,0 +1,39 @@
+@model GirisViewModel
+@{
+    var rol = Context.Request.Query["rol"].ToString();
+    var (baslik, aciklama, sinif) = rol switch
+    {
+        "garson" => ("Garson girişi", "Salon ekranına girmek için e-posta ve şifrenizi yazın.", "giris-garson"),
+        "sef" => ("Şef girişi", "Mutfak ekranına girmek için e-posta ve şifrenizi yazın.", "giris-sef"),
+        _ => ("Giriş yap", "Personel ve müşteri hesapları aynı yerden girer.", "")
+    };
+    ViewData["Title"] = baslik;
+}
+<div class="kart form-kutu @sinif">
+    <div class="kart-ic p-4">
+        <a class="geri-link" href="/">&larr; Ana sayfa</a>
+        <h1>@baslik</h1>
+        <p class="soluk mb-4">@aciklama</p>
+        <form asp-action="Giris" asp-route-rol="@(string.IsNullOrEmpty(rol) ? null : rol)" method="post">
+            <input type="hidden" asp-for="DonusUrl" />
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="username" inputmode="email" autocapitalize="none" />
+                <span asp-validation-for="Email"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Sifre" class="form-label"></label>
+                <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Sifre"></span>
+            </div>
+            <div class="form-check mb-4">
+                <input asp-for="BeniHatirla" class="form-check-input" />
+                <label asp-for="BeniHatirla" class="form-check-label"></label>
+            </div>
+            <button type="submit" class="dugme dugme-tam dugme-buyuk">Giriş yap</button>
+        </form>
+        <p class="mt-3 mb-0 text-center soluk">Hesabınız yok mu? <a asp-action="Kayit" asp-route-returnUrl="@Model.DonusUrl">Kayıt olun</a></p>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

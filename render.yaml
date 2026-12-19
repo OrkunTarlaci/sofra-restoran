@@ -1,0 +1,8 @@
+# Render "Blueprint" dosyası: Render panelinde New > Blueprint ile bu depo seçilince site kendiliğinden kurulur.
+services:
+  - type: web
+    name: sofra-restoran
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    autoDeploy: true

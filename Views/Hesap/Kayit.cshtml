@@ -1,0 +1,37 @@
+@model KayitViewModel
+@{
+    ViewData["Title"] = "Kayıt ol";
+}
+<div class="kart form-kutu">
+    <div class="kart-ic p-4">
+        <h1>Kayıt ol</h1>
+        <p class="soluk mb-4">Hesabınızla verdiğiniz siparişler "Siparişlerim" sayfasında saklanır. Sipariş vermek için hesap şart değil.</p>
+        <form asp-action="Kayit" asp-route-returnUrl="@ViewData["DonusUrl"]" method="post">
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="mb-3">
+                <label asp-for="AdSoyad" class="form-label"></label>
+                <input asp-for="AdSoyad" class="form-control" autocomplete="name" />
+                <span asp-validation-for="AdSoyad"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="email" inputmode="email" autocapitalize="none" />
+                <span asp-validation-for="Email"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Sifre" class="form-label"></label>
+                <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                <div class="form-ipucu">En az 6 karakter, içinde bir küçük harf ve bir rakam olsun.</div>
+                <span asp-validation-for="Sifre"></span>
+            </div>
+            <div class="mb-4">
+                <label asp-for="SifreTekrar" class="form-label"></label>
+                <input asp-for="SifreTekrar" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="SifreTekrar"></span>
+            </div>
+            <button type="submit" class="dugme dugme-tam dugme-buyuk">Hesabı oluştur</button>
+        </form>
+        <p class="mt-3 mb-0 text-center soluk">Zaten hesabınız var mı? <a asp-action="Giris">Giriş yapın</a></p>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

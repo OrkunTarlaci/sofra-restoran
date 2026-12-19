@@ -1,0 +1,30 @@
+@model SifreDegistirViewModel
+@{
+    ViewData["Title"] = "Şifre değiştir";
+}
+<div class="kart form-kutu">
+    <div class="kart-ic p-4">
+        <h1>Şifre değiştir</h1>
+        <p class="soluk mb-4">Yeni şifre en az 6 karakter olmalı, içinde bir küçük harf ve bir rakam bulunmalı.</p>
+        <form asp-action="SifreDegistir" method="post">
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="mb-3">
+                <label asp-for="MevcutSifre" class="form-label"></label>
+                <input asp-for="MevcutSifre" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="MevcutSifre"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="YeniSifre" class="form-label"></label>
+                <input asp-for="YeniSifre" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="YeniSifre"></span>
+            </div>
+            <div class="mb-4">
+                <label asp-for="YeniSifreTekrar" class="form-label"></label>
+                <input asp-for="YeniSifreTekrar" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="YeniSifreTekrar"></span>
+            </div>
+            <button type="submit" class="dugme dugme-tam">Şifreyi kaydet</button>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

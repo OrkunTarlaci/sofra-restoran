@@ -1,0 +1,105 @@
+@model KampanyaFormuViewModel
+@{
+    var k = Model.Kampanya;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var paket = k.Tur == KampanyaTuru.MenuPaketi;
+}
+<div asp-validation-summary="ModelOnly" class="bildirim bildirim-hata"></div>
+
+<div class="mb-3">
+    <span class="form-label d-block">Kampanya türü</span>
+    <div class="secenek">
+        <input type="radio" name="Tur" id="tPaket" value="MenuPaketi" @(paket ? "checked" : "") />
+        <label for="tPaket">Menü paketi<small>Birkaç ürün tek fiyata</small></label>
+        <input type="radio" name="Tur" id="tIndirim" value="UrunIndirimi" @(!paket ? "checked" : "") />
+        <label for="tIndirim">Ürün indirimi<small>Seçilen ürünlerde yüzde indirim</small></label>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label class="form-label" for="Ad">Kampanya adı</label>
+    <input class="form-control" id="Ad" name="Ad" value="@k.Ad" maxlength="60" required placeholder="Örn. Öğle menüsü" />
+    @Html.ValidationMessage("Ad", new { @class = "text-danger" })
+</div>
+<div class="mb-3">
+    <label class="form-label" for="Aciklama">Kısa açıklama <span class="soluk fw-normal">(isteğe bağlı)</span></label>
+    <input class="form-control" id="Aciklama" name="Aciklama" value="@k.Aciklama" maxlength="160" placeholder="Müşteri menüsünde görünür" />
+</div>
+
+<div class="form-ikili mb-3">
+    <div data-tur="MenuPaketi">
+        <label class="form-label" for="PaketFiyati">Paket fiyatı (₺)</label>
+        <input class="form-control rakam" id="PaketFiyati" name="PaketFiyati" type="number" min="1" step="0.01" inputmode="decimal" value="@k.PaketFiyati?.ToString("0.##", inv)" />
+        @Html.ValidationMessage("PaketFiyati", new { @class = "text-danger" })
+        <small class="soluk d-block mt-1" id="listeFiyati"></small>
+    </div>
+    <div data-tur="UrunIndirimi">
+        <label class="form-label" for="IndirimYuzde">İndirim (%)</label>
+        <input class="form-control rakam" id="IndirimYuzde" name="IndirimYuzde" type="number" min="1" max="90" inputmode="numeric" value="@k.IndirimYuzde" />
+        @Html.ValidationMessage("IndirimYuzde", new { @class = "text-danger" })
+    </div>
+    <div>
+        <span class="form-label d-block">Geçerli saatler <span class="soluk fw-normal">(boşsa gün boyu)</span></span>
+        <div class="d-flex gap-2 align-items-center">
+            <input class="form-control rakam" name="BaslangicSaati" type="time" value="@k.BaslangicSaati?.ToString("HH:mm", inv)" aria-label="Başlangıç saati" />
+            <span>–</span>
+            <input class="form-control rakam" name="BitisSaati" type="time" value="@k.BitisSaati?.ToString("HH:mm", inv)" aria-label="Bitiş saati" />
+        </div>
+        @Html.ValidationMessage("BitisSaati", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" id="Aktif" name="Aktif" value="true" @(k.Aktif ? "checked" : "") />
+    <input type="hidden" name="Aktif" value="false" />
+    <label class="form-check-label" for="Aktif">Yayında (müşteri menüsünde görünsün)</label>
+</div>
+
+<span class="form-label d-block" id="urunBaslik">@(paket ? "Paketin içindeki ürünler ve adetleri" : "İndirimli ürünler")</span>
+<div class="kampanya-urunleri">
+    @foreach (var kat in Model.Kategoriler.Where(x => x.Urunler.Any()))
+    {
+        <fieldset>
+            <legend>@kat.Ad</legend>
+            @foreach (var u in kat.Urunler)
+            {
+                var adet = Model.Adetler.GetValueOrDefault(u.Id);
+                <div class="kampanya-urun @(adet > 0 ? "secili" : "")" data-fiyat="@u.Fiyat.ToString(inv)">
+                    <label>
+                        <input type="checkbox" data-urun-sec @(adet > 0 ? "checked" : "") />
+                        <span>@u.Ad <small class="soluk">@Bicim.Para(u.Fiyat)@(u.Aktif ? "" : " · tükendi")</small></span>
+                    </label>
+                    <input class="form-control form-control-sm rakam paket-adet" type="number" name="adet[@u.Id]" min="0" max="10" value="@adet" aria-label="@u.Ad adedi" data-tur="MenuPaketi" />
+                </div>
+            }
+        </fieldset>
+    }
+</div>
+
+<script>
+// Türe göre alanları göster, ürün seçimini adetle eşle, paketin tek tek fiyatını hesapla.
+// site.js sayfanın sonunda yüklendiği için sayfa hazır olunca çalışır.
+document.addEventListener('DOMContentLoaded', function () {
+    const tur = () => document.querySelector('input[name="Tur"]:checked').value;
+    function guncelle() {
+        const t = tur();
+        document.querySelectorAll('[data-tur]').forEach(el => el.hidden = el.dataset.tur !== t);
+        document.getElementById('urunBaslik').textContent = t === 'MenuPaketi' ? 'Paketin içindeki ürünler ve adetleri' : 'İndirimli ürünler';
+        let liste = 0;
+        document.querySelectorAll('.kampanya-urun').forEach(s => liste += +s.dataset.fiyat * (+s.querySelector('.paket-adet').value || 0));
+        document.getElementById('listeFiyati').textContent = liste > 0 ? 'Ürünler tek tek alınsa: ' + Sofra.tl(liste) : '';
+    }
+    document.addEventListener('change', (e) => {
+        const satir = e.target.closest('.kampanya-urun');
+        if (satir) {
+            const adet = satir.querySelector('.paket-adet');
+            if (e.target.matches('[data-urun-sec]')) adet.value = e.target.checked ? Math.max(1, +adet.value) : 0;
+            else satir.querySelector('[data-urun-sec]').checked = +adet.value > 0;
+            satir.classList.toggle('secili', +adet.value > 0);
+        }
+        guncelle();
+    });
+    document.addEventListener('input', (e) => { if (e.target.matches('.paket-adet')) guncelle(); });
+    guncelle();
+});
+</script>

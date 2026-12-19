@@ -1,0 +1,123 @@
+@model SalonViewModel
+@{
+    var acik = Model.Masalar.Count(m => m.Dolu);
+    var mutfakta = Model.Masalar.Sum(m => m.MutfaktaSayisi);
+}
+<div class="ozet">
+    <div><span>Dolu masa</span><strong>@acik / @Model.Masalar.Count</strong></div>
+    <div><span>Mutfakta bekleyen</span><strong>@mutfakta</strong></div>
+    <div><span>Servise hazır</span><strong>@Model.ServiseHazir.Count</strong></div>
+    <div><span>Bugünkü kasa</span><strong>@Bicim.Para(Model.BugunkuCiro)</strong></div>
+</div>
+
+<div class="salon">
+    <div>
+        @foreach (var bolge in Model.Masalar.GroupBy(m => m.Masa.Bolge))
+        {
+            <h2 class="bolge-baslik">@bolge.Key</h2>
+            <div class="masa-plani">
+                @foreach (var md in bolge)
+                {
+                    var m = md.Masa;
+                    var dikkat = m.CagriTuru != null || md.HazirSayisi > 0;
+                    <a class="masa-kart @(md.Dolu ? "dolu" : "") @(dikkat ? "dikkat" : "")" asp-action="Masa" asp-route-id="@m.Id" data-cagri="@(m.CagriTuru ?? "")">
+                        <span class="no">@m.No <small>@m.Kapasite kişilik</small></span>
+                        <span class="etiketler">
+                            @if (m.CagriTuru != null)
+                            {
+                                <span class="etiket cagri">@(m.CagriTuru == "Hesap" ? "Hesap istiyor" : "Çağırıyor")</span>
+                            }
+                            @if (m.KisiSayisi != null)
+                            {
+                                <span class="etiket">@m.KisiSayisi kişi</span>
+                            }
+                            @if (md.HazirSayisi > 0)
+                            {
+                                <span class="etiket hazir">@md.HazirSayisi hazır</span>
+                            }
+                            @if (md.MutfaktaSayisi > 0)
+                            {
+                                <span class="etiket hazirlaniyor">@md.MutfaktaSayisi mutfakta</span>
+                            }
+                        </span>
+                        @if (md.Adisyon != null)
+                        {
+                            <span class="tutar">@Bicim.Para(md.Adisyon.Toplam) <small class="soluk fw-normal">· @Bicim.Gecen(md.Adisyon.AcilisZamani)</small></span>
+                        }
+                        else if (m.OturmaZamani != null)
+                        {
+                            <span class="bos">Oturdu, menüye bakıyor · @Bicim.Gecen(m.OturmaZamani.Value)</span>
+                        }
+                        else
+                        {
+                            <span class="bos">Boş</span>
+                        }
+                    </a>
+                }
+            </div>
+        }
+    </div>
+
+    <aside class="kart yan-panel">
+        <div class="kart-ic" style="border-bottom:1px solid var(--cizgi)">
+            <div class="d-flex justify-content-between align-items-baseline gap-2">
+                <h2 class="mb-1">Masa QR'ları</h2>
+                <a class="kucuk-baglanti" asp-controller="Masalar" asp-action="QrKartlari">Yazdır</a>
+            </div>
+            <p class="soluk mb-2" style="font-size:.86rem">Her masanın kendi QR'ı var. Misafir okutunca masa dolu görünür. Büyütmek için dokunun.</p>
+            <partial name="_MasaQrlari" model='Model.Masalar.Select(md => new MasaQrOgesi(md.Masa, md.Adisyon != null || md.Masa.OturmaZamani != null)).ToList()' />
+        </div>
+        @{
+            var siparissiz = Model.Masalar.Count(md => md.Masa.OturmaZamani != null
+                && md.Adisyon?.Siparisler.Any(s => s.Durum != SiparisDurumu.Iptal) != true);
+        }
+        @if (siparissiz > 0)
+        {
+            <div class="kart-ic" style="border-bottom:1px solid var(--cizgi)">
+                <form asp-action="SiparissizleriBosalt" method="post" data-onay="Sipariş vermemiş @siparissiz masa boşaltılsın mı? Siparişi olan masalara dokunulmaz.">
+                    <button class="dugme dugme-ikincil dugme-tam" type="submit">Sipariş vermeyen @siparissiz masayı boşalt</button>
+                </form>
+                <p class="soluk mb-0 mt-2" style="font-size:.84rem">QR okutup sipariş vermeden kalkan misafirlerin masaları.</p>
+            </div>
+        }
+        <div class="kart-ic">
+            <h2>Servise hazır</h2>
+            @if (!Model.ServiseHazir.Any())
+            {
+                <p class="soluk mb-0" style="font-size:.92rem">Mutfakta bekleyen tabak yok.</p>
+            }
+            @foreach (var s in Model.ServiseHazir)
+            {
+                <div class="hazir-satir" data-hazir>
+                    <div>
+                        <strong>Masa @s.Adisyon!.Masa!.No</strong>
+                        <small>@string.Join(", ", s.Kalemler.Select(k => $"{k.Adet}× {k.UrunAdi}"))</small>
+                        <small>Hazırlandı: @Bicim.Saat(s.HazirZamani ?? s.Zaman)</small>
+                    </div>
+                    <form asp-action="ServisEt" asp-route-id="@s.Id" method="post" data-hizli data-mesaj="Servis edildi olarak işaretlendi.">
+                        <button class="dugme dugme-yesil dugme-kucuk" type="submit">Götürdüm</button>
+                    </form>
+                </div>
+            }
+        </div>
+        @{ var cagrilar = Model.Masalar.Where(m => m.Masa.CagriTuru != null).ToList(); }
+        @if (cagrilar.Any())
+        {
+            <div class="kart-ic" style="border-top:1px solid var(--cizgi)">
+                <h2>Çağrılar</h2>
+                @foreach (var md in cagrilar)
+                {
+                    <div class="hazir-satir">
+                        <div>
+                            <strong>Masa @md.Masa.No</strong>
+                            <small>@(md.Masa.CagriTuru == "Hesap" ? "Hesabı istiyor" : "Garson çağırıyor") · @Bicim.Gecen(md.Masa.CagriZamani!.Value)</small>
+                        </div>
+                        <form asp-action="CagriKapat" asp-route-id="@md.Masa.Id" method="post" data-hizli>
+                            <button class="dugme dugme-ikincil dugme-kucuk" type="submit">Tamam</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </aside>
+</div>

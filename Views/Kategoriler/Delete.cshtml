@@ -1,0 +1,22 @@
+@model Kategori
+@{
+    ViewData["Title"] = "Kategoriyi sil";
+}
+<div class="kart form-kutu">
+    <form class="kart-ic p-4" asp-action="Delete" asp-route-id="@Model.Id" method="post">
+        <h1>@Model.Ad silinsin mi?</h1>
+        @if (Model.Urunler.Any())
+        {
+            <p>Bu kategoride @Model.Urunler.Count ürün var. Silmeden önce ürünleri başka kategoriye taşıyın ya da silin.</p>
+            <a class="dugme dugme-ikincil" asp-action="Index">Geri dön</a>
+        }
+        else
+        {
+            <p>Kategoride ürün yok, güvenle silinebilir.</p>
+            <div class="form-alt">
+                <button class="dugme dugme-tehlike" type="submit">Evet, sil</button>
+                <a class="dugme dugme-ikincil" asp-action="Index">Vazgeç</a>
+            </div>
+        }
+    </form>
+</div>

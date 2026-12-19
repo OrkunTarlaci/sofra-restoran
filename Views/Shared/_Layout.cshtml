@@ -1,0 +1,98 @@
+﻿@{
+    var sef = User.IsInRole(Roller.Sef);
+    var garson = User.IsInRole(Roller.Garson);
+    var girisli = GirisYoneticisi.IsSignedIn(User);
+    var sade = ViewData["Sade"] as bool? == true; // müşteri menüsü: personel menüsü gizlenir
+    var aktif = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Secili(params string[] c) => c.Contains(aktif) ? "aktif" : "";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f3ee" />
+    <title>@ViewData["Title"] · Sofra</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%239c3b22'/><text x='16' y='22.5' font-family='Georgia' font-size='18' fill='white' text-anchor='middle'>S</text></svg>" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body data-grup="@ViewData["Grup"]" data-sure-yenile="@ViewData["SureYenile"]" class="@(sade ? "sade" : "") @(ViewData["AnaSayfa"] as bool? == true ? "ana-sayfa" : "")">
+    <header class="ust">
+        <nav class="navbar navbar-expand-md">
+            <div class="container-xl">
+                <a class="marka" asp-controller="Home" asp-action="Index">Sofra</a>
+                @if (!sade)
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu"
+                            aria-controls="anaMenu" aria-expanded="false" aria-label="Menüyü aç">
+                        <span class="menu-ikon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="anaMenu">
+                        <ul class="navbar-nav me-auto ust-menu">
+                            @if (sef)
+                            {
+                                <li><a class="@Secili("Mutfak")" asp-controller="Mutfak" asp-action="Index">Mutfak</a></li>
+                                <li><a class="@Secili("Urunler")" asp-controller="Urunler" asp-action="Index">Menü</a></li>
+                                <li><a class="@Secili("Kategoriler")" asp-controller="Kategoriler" asp-action="Index">Kategoriler</a></li>
+                                <li><a class="@Secili("Kampanyalar")" asp-controller="Kampanyalar" asp-action="Index">Kampanyalar</a></li>
+                            }
+                            @if (garson)
+                            {
+                                <li><a class="@Secili("Salon")" asp-controller="Salon" asp-action="Index">Salon</a></li>
+                                <li><a class="@(aktif == "Salon" && ViewContext.RouteData.Values["action"]?.ToString() == "Gecmis" ? "aktif" : "")" asp-controller="Salon" asp-action="Gecmis">Kasa ve geçmiş</a></li>
+                                <li><a class="@Secili("GunSonu")" asp-controller="GunSonu" asp-action="Index">Gün sonu</a></li>
+                                <li><a class="@Secili("Masalar")" asp-controller="Masalar" asp-action="Index">Masalar ve QR</a></li>
+                            }
+                            @if (girisli && !sef && !garson)
+                            {
+                                <li><a class="@Secili("Hesap")" asp-controller="Hesap" asp-action="Siparislerim">Siparişlerim</a></li>
+                            }
+                        </ul>
+                        <partial name="_GirisDurumu" />
+                    </div>
+                }
+                else
+                {
+                    @RenderSection("UstSag", required: false)
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main class="@(ViewData["GenisSayfa"] as bool? == true ? "container-fluid px-md-4" : "container-xl") icerik">
+        @if (TempData["Mesaj"] is string mesaj)
+        {
+            <div class="bildirim bildirim-tamam" role="status">@mesaj</div>
+        }
+        @if (TempData["Hata"] is string hata)
+        {
+            <div class="bildirim bildirim-hata" role="alert">@hata</div>
+        }
+        @if (TempData["Hosgeldin"] is string hosgeldin)
+        {
+            <div class="bildirim bildirim-tamam mt-3" role="status">@hosgeldin</div>
+        }
+        @if (TempData["Bilgi"] is string bilgi)
+        {
+            <div class="bildirim bildirim-bilgi mt-3" role="status">@bilgi</div>
+        }
+        @RenderBody()
+    </main>
+
+    @if (!sade)
+    {
+        <footer class="alt">
+            <div class="container-xl">Sofra restoran sistemi · İnternet Programcılığı final projesi · @DateTime.Now.Year · <a asp-controller="Home" asp-action="Gorseller">Fotoğraf kaynakları</a></div>
+        </footer>
+    }
+
+    <div id="toast" class="toast-kutu" role="status" aria-live="polite"></div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
